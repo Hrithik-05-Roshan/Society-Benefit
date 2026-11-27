@@ -73,8 +73,8 @@ const RED_FLAG_RULES: readonly RedFlagRule[] = [
   {
     category: 'LIFE_SUPPORT_UTILITY_SHUTOFF',
     patterns: [
-      /\b(oxygen\s+concentrator|ventilator|dialysis|life[- ]support)\b.*\b(shut\s*off|disconnec|outage|no\s+power)\b/i,
-      /\b(shut\s*off|disconnec|outage|no\s+power)\b.*\b(oxygen\s+concentrator|ventilator|dialysis|life[- ]support)\b/i,
+      /\b(oxygen\s+concentrator|ventilator|dialysis|life[- ]support)\b[\s\S]*\b(shut\s*off|disconnec|outage|no\s+power)\b/i,
+      /\b(shut\s*off|disconnec|outage|no\s+power)\b[\s\S]*\b(oxygen\s+concentrator|ventilator|dialysis|life[- ]support)\b/i,
     ],
     reason: 'Power or utility disruption affecting home medical life-support equipment.',
     contact: CONTACT_911,

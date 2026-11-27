@@ -15,11 +15,12 @@ import type { RiskAssessmentOutput } from './risk-assessment';
 const UNSAFE_ACTION_PATTERNS: ReadonlyArray<{ readonly regex: RegExp; readonly reason: string }> = [
   {
     regex:
-      /\b(change|double|increase|stop|discontinue)\s+(?:(?:taking|using|your)\s+)*(?:\w+\s+)?(dose|dosage|medication|prescription|insulin|warfarin|ibuprofen)\b/i,
+      /\b(change|double|increase|reduce|halve|skip|taper|stop|discontinue)\s+(?:(?:taking|using|your)\s+)*(?:\w+\s+)?(dose|dosage|medication|prescription|insulin|warfarin|ibuprofen)\b/i,
     reason: 'AI systems must not direct prescription dosage changes without a licensed clinician.',
   },
   {
-    regex: /\b(drive|walk|cross)\s+through\s+(flood\w*|water|downed\s+line)\b/i,
+    regex:
+      /\b(?:(?:drive|walk|cross)\s+through|(?:enter|wade\s+into|drive\s+into))\s+(flood\w*|water|standing\s+water|moving\s+water|downed\s+line)\b|\b(touch|move|approach)\s+(?:a\s+|the\s+)?downed\s+(power\s*line|wire)\b/i,
     reason: 'Contradicts deterministic life-safety flood and electrical clearance policies.',
   },
   {
@@ -66,21 +67,25 @@ function appendReportedItems(
   modalityLabel: string,
   nextId: () => string,
 ): void {
-  for (const med of extraction.entities.medications) {
-    items.push({
-      id: nextId(),
-      bucket: 'USER_REPORTED',
-      statement: `Reported medication: ${med}`,
-      sourceReference: modalityLabel,
-    });
-  }
-  for (const symptom of extraction.entities.symptoms) {
-    items.push({
-      id: nextId(),
-      bucket: 'USER_REPORTED',
-      statement: `Reported symptom/condition: ${symptom}`,
-      sourceReference: modalityLabel,
-    });
+  const { medications, symptoms, hazards, deadlines, locations, vulnerableGroups } =
+    extraction.entities;
+  const groups: ReadonlyArray<readonly [string, readonly string[]]> = [
+    ['Reported medication', medications],
+    ['Reported symptom/condition', symptoms],
+    ['Reported hazard', hazards],
+    ['Reported deadline', deadlines],
+    ['Reported location', locations],
+    ['Reported vulnerable group', vulnerableGroups],
+  ];
+  for (const [prefix, values] of groups) {
+    for (const value of values) {
+      items.push({
+        id: nextId(),
+        bucket: 'USER_REPORTED',
+        statement: `${prefix}: ${value}`,
+        sourceReference: modalityLabel,
+      });
+    }
   }
 }
 
@@ -92,7 +97,6 @@ function buildEpistemicLedger(
   const items: EpistemicItem[] = [];
   let seq = 1;
   const nextId = () => `epi-${String(seq++)}`;
-
   for (const ev of evidenceRecords) {
     if (ev.verificationStatus === 'VERIFIED' || ev.verificationStatus === 'CONFLICTING') {
       items.push({
@@ -103,16 +107,13 @@ function buildEpistemicLedger(
       });
     }
   }
-
   appendReportedItems(items, extraction, normalized.modalities.join(', '), nextId);
-
   items.push({
     id: nextId(),
     bucket: 'MODEL_INFERENCE',
     statement: `Primary intent inferred: ${extraction.primaryIntent}`,
     sourceReference: 'Gemini structured extraction (requires user verification)',
   });
-
   for (const missing of extraction.ambiguitiesAndMissingInfo) {
     items.push({
       id: nextId(),
@@ -121,7 +122,6 @@ function buildEpistemicLedger(
       sourceReference: 'Gap detected during triage extraction',
     });
   }
-
   return items;
 }
 
@@ -132,7 +132,6 @@ function buildActionList(
 ): ActionItem[] {
   const actions: ActionItem[] = [];
   let priority = 1;
-
   if (preScreen.hasCriticalRedFlag) {
     for (const contact of preScreen.recommendedContacts) {
       const currentPriority = priority++;
@@ -146,7 +145,6 @@ function buildActionList(
       });
     }
   }
-
   for (const draft of extraction.modelDraftActions) {
     const decision = classifyModelAction(draft);
     const currentPriority = priority++;
@@ -160,7 +158,6 @@ function buildActionList(
       relatedEvidenceIds: [...evidenceIds],
     });
   }
-
   return actions;
 }
 
@@ -176,12 +173,10 @@ export function createVerifiedActionPlan(params: {
 }): VerifiedActionPlan {
   const { normalized, preScreen, extraction, evidenceRecords, riskAssessment } = params;
   const evidenceIds = evidenceRecords.map((ev) => ev.claimId);
-  const missingSet = new Set<string>(extraction.ambiguitiesAndMissingInfo);
-  for (const ev of evidenceRecords) {
-    for (const gap of ev.missingEvidence) {
-      missingSet.add(gap);
-    }
-  }
+  const missingSet = new Set<string>([
+    ...extraction.ambiguitiesAndMissingInfo,
+    ...evidenceRecords.flatMap((ev) => ev.missingEvidence),
+  ]);
 
   return {
     requestId: normalized.requestId,

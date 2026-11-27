@@ -24,8 +24,16 @@ function sanitizeDrugQuery(drugName: string): string {
     .slice(0, 60);
 }
 
+function toDrugSlug(cleanName: string): string {
+  const slug = cleanName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'unknown';
+}
+
 function buildFallbackRecord(drugName: string, nowIso: string, reason: string): EvidenceRecord {
-  const slug = sanitizeDrugQuery(drugName).toLowerCase().replace(/\s+/g, '-') || 'unknown';
+  const slug = toDrugSlug(sanitizeDrugQuery(drugName));
   return {
     claimId: `fda-${slug}`,
     claimValue: drugName,
@@ -88,7 +96,7 @@ async function fetchAndParseOpenFda(
     );
   }
   return {
-    claimId: `fda-${cleanName.toLowerCase().replace(/\s+/g, '-')}`,
+    claimId: `fda-${toDrugSlug(cleanName)}`,
     claimValue: drugName,
     sourceId: 'openfda-drug-label',
     sourceName: 'OpenFDA Drug Labeling API',
@@ -111,7 +119,7 @@ export async function verifyMedicationWithOpenFda(params: {
   readonly signal?: AbortSignal;
 }): Promise<EvidenceRecord> {
   const cleanName = sanitizeDrugQuery(params.drugName);
-  if (cleanName.length < 2) {
+  if (cleanName.replace(/[^a-zA-Z0-9]/g, '').length < 2) {
     return buildFallbackRecord(
       params.drugName,
       params.nowIso,

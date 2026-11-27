@@ -1,7 +1,8 @@
 'use client';
 
+import type { ClientAttachmentDraft } from './attachment-utils';
 import { AttachmentDropzone } from './AttachmentDropzone';
-import type { ClientAttachmentDraft, DemoScenario } from './demo-scenarios';
+import type { DemoScenario } from './demo-scenarios';
 import {
   LocalEmergencyNotice,
   LocationHintField,

@@ -161,6 +161,16 @@ describe('external data source verifiers', () => {
       ).verificationStatus,
     ).toBe('UNVERIFIED');
 
+    expect(
+      (
+        await verifyLocationWeather({
+          location: '---',
+          timeoutMs: 1000,
+          nowIso: '2026-11-28T00:00:00.000Z',
+        })
+      ).verificationStatus,
+    ).toBe('UNVERIFIED');
+
     const badGeoStatus: typeof fetch = vi
       .fn()
       .mockResolvedValue(new Response('{}', { status: 500 }));
@@ -222,10 +232,10 @@ describe('external data source verifiers', () => {
     });
     const results = await enabled.verifyClaims({
       claims: [],
-      medications: ['Aspirin'],
-      locations: ['Austin, TX'],
+      medications: ['Aspirin', 'aspirin ', 'Warfarin', 'Ibuprofen', 'Tylenol'],
+      locations: ['Austin, TX', 'austin, tx', 'Dallas, TX', 'Houston, TX'],
       nowIso: '2026-11-28T00:00:00.000Z',
     });
-    expect(results).toHaveLength(2);
+    expect(results).toHaveLength(5);
   });
 });

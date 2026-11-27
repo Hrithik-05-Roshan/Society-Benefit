@@ -2,7 +2,7 @@
 
 import { Download, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import type { RiskLevel, VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
+import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 
 function triggerJsonDownload(plan: VerifiedActionPlan, confirmedIds: readonly string[]) {
   const exportPayload = {
@@ -19,33 +19,62 @@ function triggerJsonDownload(plan: VerifiedActionPlan, confirmedIds: readonly st
   URL.revokeObjectURL(url);
 }
 
-function useDialogEscape(
+function trapTabWithinDialog(event: KeyboardEvent, dialogEl: HTMLDivElement | null): void {
+  if (event.key !== 'Tab' || !dialogEl) {
+    return;
+  }
+  const focusable = Array.from(
+    dialogEl.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  );
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!first || !last) {
+    return;
+  }
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function useDialogKeyboard(
   open: boolean,
   onClose: () => void,
   focusTarget: React.RefObject<HTMLButtonElement | null>,
+  dialogRef: React.RefObject<HTMLDivElement | null>,
 ) {
   useEffect(() => {
     if (!open) {
       return;
     }
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     focusTarget.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
+        return;
       }
+      trapTabWithinDialog(event, dialogRef.current);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus();
     };
-  }, [open, onClose, focusTarget]);
+  }, [open, onClose, focusTarget, dialogRef]);
 }
 
 function DialogBodyAndActions(props: {
-  readonly riskLevel: RiskLevel;
-  readonly confirmedCount: number;
+  readonly plan: VerifiedActionPlan;
+  readonly confirmedActionIds: readonly string[];
   readonly onClose: () => void;
-  readonly onDownload: () => void;
+  readonly onExportConfirmed: () => void;
 }) {
   return (
     <>
@@ -56,11 +85,11 @@ function DialogBodyAndActions(props: {
       </p>
       <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
         <p>
-          <span className="font-semibold">Risk Level:</span> {props.riskLevel}
+          <span className="font-semibold">Risk Level:</span> {props.plan.riskLevel}
         </p>
         <p className="mt-1">
-          <span className="font-semibold">Confirmed Checkpoints:</span> {props.confirmedCount}{' '}
-          selected
+          <span className="font-semibold">Confirmed Checkpoints:</span>{' '}
+          {props.confirmedActionIds.length} selected
         </p>
       </div>
       <div className="mt-5 flex flex-wrap justify-end gap-3">
@@ -73,7 +102,10 @@ function DialogBodyAndActions(props: {
         </button>
         <button
           type="button"
-          onClick={props.onDownload}
+          onClick={() => {
+            triggerJsonDownload(props.plan, props.confirmedActionIds);
+            props.onExportConfirmed();
+          }}
           className="inline-flex min-h-10 items-center gap-2 rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
         >
           <Download className="h-4 w-4" aria-hidden="true" />
@@ -84,62 +116,67 @@ function DialogBodyAndActions(props: {
   );
 }
 
-function DialogModalShell(props: { readonly children: React.ReactNode }) {
+interface ActionConfirmDialogProps {
+  readonly open: boolean;
+  readonly plan: VerifiedActionPlan;
+  readonly confirmedActionIds: readonly string[];
+  readonly onClose: () => void;
+  readonly onExportConfirmed: () => void;
+}
+
+function ActionConfirmDialogContent(props: Omit<ActionConfirmDialogProps, 'open'>) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogKeyboard(true, props.onClose, closeButtonRef, dialogRef);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
         className="w-full max-w-lg rounded-xl border border-slate-300 bg-white p-6 shadow-xl"
       >
-        {props.children}
+        <div className="flex items-start justify-between gap-4">
+          <h3 id="confirm-dialog-title" className="text-lg font-bold text-slate-950">
+            Confirm &amp; Export Verified Action Brief
+          </h3>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={props.onClose}
+            aria-label="Close confirmation dialog"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+        <DialogBodyAndActions
+          plan={props.plan}
+          confirmedActionIds={props.confirmedActionIds}
+          onClose={props.onClose}
+          onExportConfirmed={props.onExportConfirmed}
+        />
       </div>
     </div>
   );
 }
 
-export function ActionConfirmDialog(props: {
-  readonly open: boolean;
-  readonly plan: VerifiedActionPlan;
-  readonly confirmedActionIds: readonly string[];
-  readonly onClose: () => void;
-  readonly onExportConfirmed: () => void;
-}) {
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  useDialogEscape(props.open, props.onClose, closeButtonRef);
+export function ActionConfirmDialog(props: ActionConfirmDialogProps) {
   if (!props.open) {
     return null;
   }
   return (
-    <DialogModalShell>
-      <div className="flex items-start justify-between gap-4">
-        <h3 id="confirm-dialog-title" className="text-lg font-bold text-slate-950">
-          Confirm &amp; Export Verified Action Brief
-        </h3>
-        <button
-          ref={closeButtonRef}
-          type="button"
-          onClick={props.onClose}
-          aria-label="Close confirmation dialog"
-          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
-      <DialogBodyAndActions
-        riskLevel={props.plan.riskLevel}
-        confirmedCount={props.confirmedActionIds.length}
-        onClose={props.onClose}
-        onDownload={() => {
-          triggerJsonDownload(props.plan, props.confirmedActionIds);
-          props.onExportConfirmed();
-        }}
-      />
-    </DialogModalShell>
+    <ActionConfirmDialogContent
+      plan={props.plan}
+      confirmedActionIds={props.confirmedActionIds}
+      onClose={props.onClose}
+      onExportConfirmed={props.onExportConfirmed}
+    />
   );
 }

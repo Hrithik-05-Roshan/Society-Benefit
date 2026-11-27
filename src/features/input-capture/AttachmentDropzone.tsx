@@ -3,7 +3,7 @@
 import { FileText, Paperclip, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
 import { MAX_ATTACHMENTS_COUNT } from '@/shared/validation/file-signature';
-import { convertFileToDraft, type ClientAttachmentDraft } from './demo-scenarios';
+import { convertFileToDraft, type ClientAttachmentDraft } from './attachment-utils';
 
 function AttachmentListItem(props: {
   readonly attachment: ClientAttachmentDraft;

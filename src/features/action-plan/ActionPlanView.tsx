@@ -84,10 +84,6 @@ function VerificationAndEpistemicCards(props: { readonly plan: VerifiedActionPla
   );
 }
 
-function restoreTriggerFocus() {
-  document.getElementById('export-brief-trigger')?.focus();
-}
-
 function toggleIdInList(list: readonly string[], id: string): string[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 }
@@ -126,12 +122,10 @@ export function ActionPlanView(props: {
         confirmedActionIds={confirmedIds}
         onClose={() => {
           setDialogOpen(false);
-          restoreTriggerFocus();
         }}
         onExportConfirmed={() => {
           setDialogOpen(false);
           setExportNotice('Verified Action Brief downloaded after human confirmation.');
-          restoreTriggerFocus();
         }}
       />
     </div>

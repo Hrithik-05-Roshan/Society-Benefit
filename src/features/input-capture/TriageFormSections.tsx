@@ -111,7 +111,7 @@ function SubmitActionButton(props: { readonly isLoading: boolean; readonly disab
     <button
       type="submit"
       disabled={props.isLoading || props.disabled}
-      className="inline-flex min-h-11 items-center gap-2 rounded-md bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
+      className="inline-flex min-h-11 items-center gap-2 rounded-md bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-600"
     >
       {props.isLoading ? (
         <>

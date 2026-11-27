@@ -87,8 +87,31 @@ async function executeControllerAnalysis(params: {
     signal: controller.signal,
     ...(params.clarifications ? { clarifications: params.clarifications } : {}),
   });
+  if (params.abortRef.current !== controller) {
+    return;
+  }
   params.setState(outcome.nextState);
   params.setLiveStatus(outcome.statusText);
+}
+
+function useLifecycleRefs(formValues: TriageFormValues) {
+  const abortRef = useRef<AbortController | null>(null);
+  const formValuesRef = useRef<TriageFormValues>(formValues);
+  const lastClarificationsRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    formValuesRef.current = formValues;
+  }, [formValues]);
+
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      revokeDraftPreviews(formValuesRef.current);
+    },
+    [],
+  );
+
+  return { abortRef, lastClarificationsRef };
 }
 
 function useTriageController() {
@@ -96,15 +119,29 @@ function useTriageController() {
   const [clientError, setClientError] = useState<string | null>(null);
   const [state, setState] = useState<WorkspaceState>({ status: 'idle' });
   const [liveStatus, setLiveStatus] = useState('Ready for unstructured input.');
-  const abortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => abortRef.current?.abort(), []);
+  const { abortRef, lastClarificationsRef } = useLifecycleRefs(formValues);
 
   const applyNext = (next: TriageFormValues, status: string, nextState?: WorkspaceState) => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    lastClarificationsRef.current = undefined;
     revokeDraftPreviews(formValues);
     setFormValues(next);
     setClientError(null);
     if (nextState) setState(nextState);
     setLiveStatus(status);
+  };
+
+  const runAnalysis = (clarifications?: string) => {
+    lastClarificationsRef.current = clarifications;
+    return executeControllerAnalysis({
+      formValues,
+      clarifications,
+      abortRef,
+      setClientError,
+      setState,
+      setLiveStatus,
+    });
   };
 
   return {
@@ -114,21 +151,14 @@ function useTriageController() {
     setClientError,
     state,
     liveStatus,
-    runAnalysis: (clarifications?: string) =>
-      executeControllerAnalysis({
-        formValues,
-        clarifications,
-        abortRef,
-        setClientError,
-        setState,
-        setLiveStatus,
-      }),
+    runAnalysis,
+    retry: () => runAnalysis(lastClarificationsRef.current),
     cancel: () => abortRef.current?.abort(),
     reset: () => {
       applyNext(EMPTY_FORM, 'Cleared triage form.', { status: 'idle' });
     },
     applyScenario: (s: DemoScenario) => {
-      applyNext(buildScenarioForm(s), `Loaded synthetic scenario: ${s.label}.`);
+      applyNext(buildScenarioForm(s), `Loaded synthetic scenario: ${s.label}.`, { status: 'idle' });
     },
   };
 }
@@ -161,7 +191,7 @@ export function TriageWorkspace() {
           <TriageOutputPane
             state={ctrl.state}
             onRetry={() => {
-              void ctrl.runAnalysis();
+              void ctrl.retry();
             }}
             onClarify={(clarifications) => {
               void ctrl.runAnalysis(clarifications);

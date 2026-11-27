@@ -112,7 +112,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
   });
 
   it('handles scenario, evidence filtering, clarification re-verify, and brief download', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-brief');
     const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const clickSpy = vi
@@ -156,8 +156,17 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     await user.click(checkbox);
     await user.click(checkbox);
     await user.click(screen.getByRole('button', { name: /Confirm & Export Brief/i }));
+    const closeBtn = screen.getByRole('button', { name: /Close confirmation dialog/i });
+    expect(closeBtn).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: /Download Action Brief/i })).toHaveFocus();
+    await user.tab();
+    expect(closeBtn).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Confirm & Export Brief/i })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: /Confirm & Export Brief/i }));
     await user.click(screen.getByRole('button', { name: /Download Action Brief/i }));
     expect(clickSpy).toHaveBeenCalledTimes(1);
@@ -170,7 +179,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
   });
 
   it('recovers from API errors, network interruptions, and supports clearing form', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new Error('network down'))
@@ -220,10 +229,15 @@ describe('HomePage and TriageWorkspace component behavior', () => {
 
     await user.click(screen.getByRole('button', { name: /Clear Form/i }));
     expect(screen.getByText(/Verified Action Output Will Appear Here/i)).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
 
-    // Test voice transcript input, file attachment/removal, and in-flight cancellation
+  it('supports attachment lifecycle, validation alerts, and in-flight request cancellation', async () => {
+    const user = userEvent.setup({ delay: null });
     const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-att');
     const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    render(<TriageWorkspace />);
     await user.type(screen.getByLabelText(/Voice Dictation/i), 'Patient dizzy');
     const fileInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
     await user.upload(
@@ -233,10 +247,20 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     await waitFor(() => {
       expect(screen.getByText('rx.png')).toBeInTheDocument();
     });
-    await user.click(screen.getByRole('button', { name: /Remove attachment rx.png/i }));
+    await user.click(screen.getByRole('button', { name: /Clear Form/i }));
     expect(revokeSpy).toHaveBeenCalledWith('blob:mock-att');
 
-    // Trigger client validation error alert inside TriageInputForm
+    await user.type(screen.getByLabelText(/Voice Dictation/i), 'Patient dizzy');
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'rx2.png', { type: 'image/png' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText('rx2.png')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /Remove attachment rx2.png/i }));
+    expect(revokeSpy).toHaveBeenCalledWith('blob:mock-att');
+
     fireEvent.change(fileInput, {
       target: { files: [new File(['bad'], 'bad.exe', { type: 'application/x-msdownload' })] },
     });
@@ -244,7 +268,6 @@ describe('HomePage and TriageWorkspace component behavior', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Unsupported file format/i);
     });
 
-    // In-flight request cancellation
     const pendingFetch = vi.fn(
       (_url: string, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
@@ -264,6 +287,62 @@ describe('HomePage and TriageWorkspace component behavior', () => {
 
     createSpy.mockRestore();
     revokeSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('prevents stale aborted requests from clobbering newer requests and preserves clarifications on retry', async () => {
+    const user = userEvent.setup({ delay: null });
+    let firstReject: ((err: Error) => void) | undefined;
+    const raceFetch = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((_resolve, reject) => {
+            firstReject = reject;
+          }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(makeSuccessPlan()), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockRejectedValueOnce(new Error('transient error'))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(makeSuccessPlan()), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', raceFetch);
+
+    render(<TriageWorkspace />);
+    await user.click(screen.getByRole('button', { name: /Flooded Road & Downed Power Line/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
+    await user.click(screen.getByRole('button', { name: /Caregiver Medication & Symptom Note/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
+    const abortErr = new Error('aborted');
+    abortErr.name = 'AbortError';
+    firstReject?.(abortErr);
+    await waitFor(() => {
+      expect(screen.getByText(/CRITICAL — IMMEDIATE ESCALATION/i)).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/Provide Missing Details/i), 'Last dose at 07:30');
+    await user.click(screen.getByRole('button', { name: /Re-Verify Plan/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Retry Verification/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /Retry Verification/i }));
+    await waitFor(() => {
+      expect(raceFetch).toHaveBeenCalledTimes(4);
+    });
+    const rawBody = (raceFetch.mock.calls[3]?.[1] as RequestInit | undefined)?.body;
+    const retryBody = JSON.parse(typeof rawBody === 'string' ? rawBody : '{}') as {
+      clarifications?: string;
+    };
+    expect(retryBody.clarifications).toBe('Last dose at 07:30');
+
     vi.unstubAllGlobals();
   });
 });

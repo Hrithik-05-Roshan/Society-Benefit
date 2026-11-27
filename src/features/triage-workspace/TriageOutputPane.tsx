@@ -181,5 +181,12 @@ export function TriageOutputPane(props: {
       />
     );
   }
-  return <ActionPlanView plan={props.state.plan} isLoading={false} onClarify={props.onClarify} />;
+  return (
+    <ActionPlanView
+      key={props.state.plan.requestId}
+      plan={props.state.plan}
+      isLoading={false}
+      onClarify={props.onClarify}
+    />
+  );
 }

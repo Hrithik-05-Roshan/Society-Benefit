@@ -31,6 +31,16 @@ export interface LogContext {
   readonly meta?: Readonly<Record<string, string | number | boolean>>;
 }
 
+function sanitizeMeta(
+  meta: Readonly<Record<string, string | number | boolean>>,
+): Record<string, string | number | boolean> {
+  const clean: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(meta)) {
+    clean[key] = typeof value === 'string' ? redactSensitiveFields(value) : value;
+  }
+  return clean;
+}
+
 export function logEvent(level: LogLevel, message: string, context: LogContext): void {
   const payload = {
     timestamp: new Date().toISOString(),
@@ -40,7 +50,7 @@ export function logEvent(level: LogLevel, message: string, context: LogContext):
     ...(context.stage ? { stage: context.stage } : {}),
     ...(context.latencyMs !== undefined ? { latencyMs: context.latencyMs } : {}),
     ...(context.errorCode ? { errorCode: context.errorCode } : {}),
-    ...(context.meta ? { meta: context.meta } : {}),
+    ...(context.meta ? { meta: sanitizeMeta(context.meta) } : {}),
   };
 
   const serialized = JSON.stringify(payload);

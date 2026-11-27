@@ -35,9 +35,15 @@ describe('env configuration, logger redaction, and error normalization', () => {
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    logEvent('warn', raw, { requestId: 'r1', stage: 'test', latencyMs: 12, meta: { ok: true } });
+    logEvent('warn', raw, {
+      requestId: 'r1',
+      stage: 'test',
+      latencyMs: 12,
+      meta: { ok: true, contact: 'leak@example.com' },
+    });
     logEvent('info', 'clean event', { requestId: 'r2' });
     expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0]?.[0]).not.toContain('leak@example.com');
     expect(stdoutSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
     stdoutSpy.mockRestore();
@@ -126,6 +132,9 @@ describe('decodeAndVerifyAttachmentSignature across supported formats', () => {
     expect(decodeAndVerifyAttachmentSignature('AA==', 'image/png').valid).toBe(false);
     expect(decodeAndVerifyAttachmentSignature('   ', 'image/png').valid).toBe(false);
     expect(decodeAndVerifyAttachmentSignature('***bad***', 'image/jpeg').valid).toBe(false);
+    expect(decodeAndVerifyAttachmentSignature('====', 'image/png').valid).toBe(false);
+    expect(decodeAndVerifyAttachmentSignature('A=B=', 'image/png').valid).toBe(false);
+    expect(decodeAndVerifyAttachmentSignature('A', 'image/png').valid).toBe(false);
 
     const oversized = Buffer.alloc(MAX_ATTACHMENT_BYTES + 1, 0xff);
     oversized[0] = 0xff;

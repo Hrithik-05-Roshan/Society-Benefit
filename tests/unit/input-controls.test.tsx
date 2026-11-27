@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { convertFileToDraft } from '@/features/input-capture/demo-scenarios';
+import { convertFileToDraft } from '@/features/input-capture/attachment-utils';
 import { EvidenceLedger } from '@/features/action-plan/EvidenceLedger';
 import { AttachmentDropzone } from '@/features/input-capture/AttachmentDropzone';
 import { VoiceInputControl } from '@/features/input-capture/VoiceInputControl';
@@ -153,6 +153,23 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     act(() => {
       instance.onend?.();
     });
+    vi.unstubAllGlobals();
+
+    // Synchronous start() failure degrades gracefully
+    const failingStart = vi.fn(() => {
+      throw new Error('Permission denied');
+    });
+    function ThrowingSpeechRecognition() {
+      return { ...instance, start: failingStart };
+    }
+    vi.stubGlobal('SpeechRecognition', ThrowingSpeechRecognition);
+    render(<VoiceInputControl transcript="" onTranscriptChange={onTranscriptChange} />);
+    const startButtons = screen.getAllByRole('button', { name: /Start Voice Dictation/i });
+    expect(startButtons[0]).toBeDefined();
+    if (startButtons[0]) {
+      await user.click(startButtons[0]);
+    }
+    expect(screen.getByText(/Microphone permission denied or unavailable/i)).toBeInTheDocument();
     vi.unstubAllGlobals();
 
     // Unavailable SpeechRecognition fallback rendering

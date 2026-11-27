@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { processTriageRequest } from '@/application/use-cases/process-triage-request';
-import { createTriageRuntimeServices } from '@/infrastructure/composition/triage-service-factory';
-import { loadServerConfig } from '@/shared/configuration/env';
+import {
+  createTriageRuntimeServices,
+  type TriageRuntimeServices,
+} from '@/infrastructure/composition/triage-service-factory';
 import { AppError, normalizeUnknownError } from '@/shared/errors/app-error';
 import { logEvent } from '@/shared/utilities/logger';
 
@@ -31,9 +33,39 @@ function isOriginPermitted(request: Request, allowedOrigins: readonly string[]):
   return allowedOrigins.includes(origin);
 }
 
+function payloadTooLargeError(): AppError {
+  return new AppError({
+    code: 'INVALID_INPUT',
+    httpStatus: 413,
+    userMessage: 'Request payload exceeds maximum allowed size.',
+    recoveryGuidance: 'Reduce attachment sizes under 4 MB each and retry.',
+    retryable: false,
+  });
+}
+
+async function readBoundedBodyText(request: Request): Promise<string> {
+  if (!request.body) {
+    return request.text();
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    totalBytes += chunk.value.byteLength;
+    if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+      await reader.cancel();
+      throw payloadTooLargeError();
+    }
+    chunks.push(chunk.value);
+  }
+
+  return Buffer.concat(chunks, totalBytes).toString('utf8');
+}
+
 async function parseJsonPayload(request: Request): Promise<unknown> {
   const contentType = request.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
+  if (!contentType.toLowerCase().includes('application/json')) {
     throw new AppError({
       code: 'INVALID_INPUT',
       httpStatus: 415,
@@ -42,18 +74,25 @@ async function parseJsonPayload(request: Request): Promise<unknown> {
       retryable: false,
     });
   }
-  const contentLength = Number(request.headers.get('content-length') ?? '0');
-  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BODY_BYTES) {
-    throw new AppError({
-      code: 'INVALID_INPUT',
-      httpStatus: 413,
-      userMessage: 'Request payload exceeds maximum allowed size.',
-      recoveryGuidance: 'Reduce attachment sizes under 4 MB each and retry.',
-      retryable: false,
-    });
+  const rawLength = request.headers.get('content-length');
+  if (rawLength !== null) {
+    const contentLength = Number(rawLength);
+    if (!Number.isFinite(contentLength) || contentLength < 0) {
+      throw new AppError({
+        code: 'INVALID_INPUT',
+        httpStatus: 400,
+        userMessage: 'Invalid Content-Length header.',
+        recoveryGuidance: 'Verify your request headers and retry.',
+        retryable: false,
+      });
+    }
+    if (contentLength > MAX_REQUEST_BODY_BYTES) {
+      throw payloadTooLargeError();
+    }
   }
+  const bodyText = await readBoundedBodyText(request);
   try {
-    return await request.json();
+    return JSON.parse(bodyText) as unknown;
   } catch {
     throw new AppError({
       code: 'INVALID_INPUT',
@@ -65,9 +104,9 @@ async function parseJsonPayload(request: Request): Promise<unknown> {
   }
 }
 
-function enforceSecurityAndRateLimit(request: Request): void {
-  const config = loadServerConfig();
-  if (!isOriginPermitted(request, config.allowedOrigins)) {
+function enforceSecurityAndRateLimit(request: Request): TriageRuntimeServices {
+  const services = createTriageRuntimeServices();
+  if (!isOriginPermitted(request, services.config.allowedOrigins)) {
     throw new AppError({
       code: 'AUTHORIZATION_ERROR',
       httpStatus: 403,
@@ -77,8 +116,8 @@ function enforceSecurityAndRateLimit(request: Request): void {
     });
   }
 
-  const services = createTriageRuntimeServices();
   const rateDecision = services.rateLimiter.check(resolveClientIdentifier(request));
+  const retryAfterSeconds = Math.max(1, Math.ceil((rateDecision.resetAtMs - Date.now()) / 1000));
   if (!rateDecision.allowed) {
     throw new AppError({
       code: 'RATE_LIMITED',
@@ -87,8 +126,34 @@ function enforceSecurityAndRateLimit(request: Request): void {
       recoveryGuidance:
         'Wait up to one minute before submitting again, or call 911 for urgent emergencies.',
       retryable: true,
+      retryAfterSeconds,
+      internalDetail: `Rate limit exceeded; retry after ${String(retryAfterSeconds)}s`,
     });
   }
+  return services;
+}
+
+function buildErrorResponse(error: unknown, requestId: string, startMs: number): NextResponse {
+  const normalized = normalizeUnknownError(error);
+  logEvent('error', normalized.internalDetail ?? normalized.userMessage, {
+    requestId,
+    stage: 'error',
+    latencyMs: Date.now() - startMs,
+    errorCode: normalized.code,
+  });
+
+  const headers: Record<string, string> = {
+    'X-Request-Id': requestId,
+    'Cache-Control': 'no-store',
+  };
+  if (normalized.code === 'RATE_LIMITED') {
+    headers['Retry-After'] = String(normalized.retryAfterSeconds ?? 60);
+  }
+
+  return NextResponse.json(normalized.toPublicResponse(requestId), {
+    status: normalized.httpStatus,
+    headers,
+  });
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -96,8 +161,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const startMs = Date.now();
 
   try {
-    enforceSecurityAndRateLimit(request);
-    const services = createTriageRuntimeServices();
+    const services = enforceSecurityAndRateLimit(request);
     const rawBody = await parseJsonPayload(request);
     const plan = await processTriageRequest({
       rawBody,
@@ -122,20 +186,6 @@ export async function POST(request: Request): Promise<NextResponse> {
       },
     });
   } catch (error) {
-    const normalized = normalizeUnknownError(error);
-    logEvent('error', normalized.internalDetail ?? normalized.userMessage, {
-      requestId,
-      stage: 'error',
-      latencyMs: Date.now() - startMs,
-      errorCode: normalized.code,
-    });
-
-    return NextResponse.json(normalized.toPublicResponse(requestId), {
-      status: normalized.httpStatus,
-      headers: {
-        'X-Request-Id': requestId,
-        'Cache-Control': 'no-store',
-      },
-    });
+    return buildErrorResponse(error, requestId, startMs);
   }
 }

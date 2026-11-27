@@ -5,11 +5,12 @@
 - **Semantic Landmarks & Headings**: Single `<h1>` in `<header>`, skip-to-content link (`#main-content`), `<main>`, `<footer>`, and labeled `<section>` landmarks (`aria-labelledby`).
 - **Keyboard Operability & Focus Management**:
   - All controls use native `<button>`, `<input>`, `<textarea>`, and `<a>` elements with `:focus-visible` outlines.
-  - `ActionConfirmDialog` renders `role="dialog"` + `aria-modal="true"`, moves focus to the dialog close button on open, closes on `Escape`, and restores focus to the `#export-brief-trigger` button on close.
+  - `ActionConfirmDialog` renders `role="dialog"` + `aria-modal="true"`, moves focus to the dialog close button on open, traps `Tab` / `Shift+Tab` focus inside the modal, closes on `Escape`, and restores focus to the triggering element on close.
 - **Screen-Reader Support**:
-  - Explicit `<label htmlFor=...>` associations on all text, location, voice transcript, and clarification inputs.
+  - Explicit `<label htmlFor=...>` associations on all text, location, voice transcript, and clarification inputs, with consistent `maxLength` bounds on both narrative and voice transcript fields.
   - `aria-live="polite"` status region announcing submission progress, scenario loads, cancellations, and completion risk level; `role="alert"` on error recovery and immediate emergency notices.
   - `aria-pressed` on toggleable voice dictation and epistemic filter buttons.
+  - Semantic `<time dateTime=...>` timestamps in `EvidenceLedger`.
 - **Non-Color Indicators & Reduced Motion**:
   - Risk levels (`RiskBadge`) and verification statuses pair distinct icons, borders, and explicit text labels rather than relying on color alone.
   - `globals.css` honors `@media (prefers-reduced-motion: reduce)`.

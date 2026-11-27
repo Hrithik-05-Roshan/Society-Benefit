@@ -17,6 +17,8 @@ export interface GeminiAdapterConfig {
 }
 
 const TRANSIENT_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_EXTRACTION_ATTEMPTS = 2;
+const GEMINI_EXTRACTION_JSON_SCHEMA = z.toJSONSchema(GeminiExtractionSchema);
 
 function buildPromptParts(input: NormalizedTriageInput): Part[] {
   const parts: Part[] = [];
@@ -70,11 +72,19 @@ function mapApiError(error: ApiError): AppError {
   });
 }
 
+function isAbortOrTimeoutError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('name' in error)) {
+    return false;
+  }
+  const { name } = error as { readonly name: unknown };
+  return name === 'AbortError' || name === 'TimeoutError';
+}
+
 function mapProviderError(error: unknown): AppError {
   if (error instanceof AppError) {
     return error;
   }
-  if (error instanceof Error && error.name === 'AbortError') {
+  if (isAbortOrTimeoutError(error)) {
     return new AppError({
       code: 'PROVIDER_TIMEOUT',
       httpStatus: 504,
@@ -141,12 +151,10 @@ function parseModelJson(rawText: string | undefined): GeminiExtraction {
 export class GeminiTriageExtractor implements TriageExtractorPort {
   private readonly client: GoogleGenAI;
   private readonly config: GeminiAdapterConfig;
-  private readonly responseSchema: Record<string, unknown>;
 
   constructor(config: GeminiAdapterConfig, clientOverride?: GoogleGenAI) {
     this.config = config;
     this.client = clientOverride ?? new GoogleGenAI({ apiKey: config.apiKey });
-    this.responseSchema = z.toJSONSchema(GeminiExtractionSchema);
   }
 
   private async executeSingleAttempt(
@@ -164,7 +172,7 @@ export class GeminiTriageExtractor implements TriageExtractorPort {
       config: {
         systemInstruction: TRIAGE_SYSTEM_INSTRUCTION,
         responseMimeType: 'application/json',
-        responseJsonSchema: this.responseSchema,
+        responseJsonSchema: GEMINI_EXTRACTION_JSON_SCHEMA,
         maxOutputTokens: this.config.maxOutputTokens,
         temperature: 0.1,
         abortSignal: signal,
@@ -180,7 +188,7 @@ export class GeminiTriageExtractor implements TriageExtractorPort {
     const startMs = Date.now();
     const parts = buildPromptParts(input);
 
-    for (let attempt = 1; attempt <= 2; attempt += 1) {
+    for (let attempt = 1; ; attempt += 1) {
       try {
         const extraction = await this.executeSingleAttempt(parts, externalSignal);
         return {
@@ -191,18 +199,11 @@ export class GeminiTriageExtractor implements TriageExtractorPort {
         };
       } catch (error) {
         const mapped = mapProviderError(error);
-        if (attempt >= 2 || !mapped.retryable || externalSignal?.aborted) {
+        const canRetryInline = mapped.retryable && mapped.code !== 'PROVIDER_TIMEOUT';
+        if (attempt >= MAX_EXTRACTION_ATTEMPTS || !canRetryInline || externalSignal?.aborted) {
           throw mapped;
         }
       }
     }
-
-    throw new AppError({
-      code: 'EXTERNAL_SERVICE_ERROR',
-      httpStatus: 502,
-      userMessage: 'AI extraction failed after bounded retry.',
-      recoveryGuidance: 'Please retry your request.',
-      retryable: true,
-    });
   }
 }

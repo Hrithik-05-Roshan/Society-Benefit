@@ -91,7 +91,56 @@ describe('GeminiTriageExtractor contract', () => {
       makeExtractor(vi.fn().mockRejectedValue(abortErr)).extract(makeNormalized()),
     ).rejects.toMatchObject({
       code: 'PROVIDER_TIMEOUT',
+      retryable: true,
     });
+
+    await expect(
+      makeExtractor(vi.fn().mockRejectedValue('non-object error')).extract(makeNormalized()),
+    ).rejects.toMatchObject({
+      code: 'EXTERNAL_SERVICE_ERROR',
+    });
+
+    const timeoutErr = new DOMException('Request timed out', 'TimeoutError');
+    const timeoutGenMock = vi.fn().mockRejectedValue(timeoutErr);
+    await expect(makeExtractor(timeoutGenMock).extract(makeNormalized())).rejects.toMatchObject({
+      code: 'PROVIDER_TIMEOUT',
+      httpStatus: 504,
+      retryable: true,
+    });
+    expect(timeoutGenMock).toHaveBeenCalledTimes(1);
+
+    const retryThenOk = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError({ message: 'rate', status: 429 }))
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          detectedDomains: ['medical'],
+          primaryIntent: 'Check medication list',
+          situationSummary: 'User provided medication notes.',
+          entities: {
+            locations: [],
+            medications: ['Warfarin'],
+            symptoms: [],
+            hazards: [],
+            deadlines: [],
+            vulnerableGroups: [],
+          },
+          claimsToVerify: [],
+          ambiguitiesAndMissingInfo: [],
+          modelDraftActions: [
+            {
+              title: 'Verify dose schedule',
+              rationale: 'Confirm timing.',
+              category: 'preparatory_step',
+              requiresConfirmation: false,
+            },
+          ],
+          promptInjectionSignals: { detected: false },
+        }),
+      });
+    const retriedResult = await makeExtractor(retryThenOk).extract(makeNormalized());
+    expect(retryThenOk).toHaveBeenCalledTimes(2);
+    expect(retriedResult.extraction.primaryIntent).toBe('Check medication list');
     await expect(
       makeExtractor(
         vi.fn().mockRejectedValue(new ApiError({ message: 'auth', status: 403 })),

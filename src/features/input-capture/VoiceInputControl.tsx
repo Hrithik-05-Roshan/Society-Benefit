@@ -2,6 +2,7 @@
 
 import { Mic, MicOff } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/triage-input-schema';
 
 interface SpeechRecognitionResultLike {
   readonly isFinal: boolean;
@@ -104,6 +105,37 @@ function VoiceHeaderBar(props: {
   );
 }
 
+function beginSpeechSession(params: {
+  readonly SpeechCtor: new () => SpeechRecognitionLike;
+  readonly transcriptRef: React.RefObject<string>;
+  readonly onTranscriptChange: (next: string) => void;
+  readonly setIsListening: (val: boolean) => void;
+  readonly setStatusMessage: (msg: string) => void;
+}): SpeechRecognitionLike | null {
+  try {
+    const instance = startRecognition({
+      SpeechCtor: params.SpeechCtor,
+      onFinalText: (addition) => {
+        params.onTranscriptChange(`${params.transcriptRef.current} ${addition}`.trim());
+      },
+      onError: () => {
+        params.setIsListening(false);
+        params.setStatusMessage('Microphone dictation error. You can type directly below.');
+      },
+      onEnd: () => {
+        params.setIsListening(false);
+      },
+    });
+    params.setIsListening(true);
+    params.setStatusMessage('Listening for voice input. Press Stop Dictation when finished.');
+    return instance;
+  } catch {
+    params.setIsListening(false);
+    params.setStatusMessage('Microphone permission denied or unavailable; type directly below.');
+    return null;
+  }
+}
+
 function useVoiceDictation(transcript: string, onTranscriptChange: (next: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -132,21 +164,13 @@ function useVoiceDictation(transcript: string, onTranscriptChange: (next: string
       setStatusMessage('Browser voice dictation is unavailable; type in the transcript box.');
       return;
     }
-    recognitionRef.current = startRecognition({
+    recognitionRef.current = beginSpeechSession({
       SpeechCtor,
-      onFinalText: (addition) => {
-        onTranscriptChange(`${transcriptRef.current} ${addition}`.trim());
-      },
-      onError: () => {
-        setIsListening(false);
-        setStatusMessage('Microphone dictation error. You can type directly below.');
-      },
-      onEnd: () => {
-        setIsListening(false);
-      },
+      transcriptRef,
+      onTranscriptChange,
+      setIsListening,
+      setStatusMessage,
     });
-    setIsListening(true);
-    setStatusMessage('Listening for voice input. Press Stop Dictation when finished.');
   }
 
   return { isListening, statusMessage, speechSupported, toggleListening };
@@ -167,6 +191,7 @@ export function VoiceInputControl(props: {
       <textarea
         id="voice-transcript-input"
         rows={2}
+        maxLength={MAX_INPUT_TEXT_LENGTH}
         value={props.transcript}
         onChange={(e) => {
           props.onTranscriptChange(e.target.value);

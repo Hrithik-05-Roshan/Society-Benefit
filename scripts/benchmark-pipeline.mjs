@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 
-// Benchmark pure domain & validation throughput across 100 realistic triage runs
+// Benchmark pure domain & validation throughput across 200 realistic triage runs
 // without external network jitter.
 import { createVerifiedActionPlan } from '../src/domain/policies/action-policy.ts';
 import {

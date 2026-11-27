@@ -166,5 +166,53 @@ describe('Triage API integration', () => {
       }),
     );
     expect(rateLimitedRes.status).toBe(429);
+    expect(rateLimitedRes.headers.get('Retry-After')).toBeTruthy();
+
+    const badLengthRes = await triagePost(
+      new Request('http://localhost:3000/api/triage', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'content-length': '-5',
+          'x-real-ip': '198.51.100.40',
+        },
+        body: JSON.stringify({ rawText: 'Hello' }),
+      }),
+    );
+    expect(badLengthRes.status).toBe(400);
+
+    const allowedOriginRes = await triagePost(
+      new Request('http://localhost:3000/api/triage', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+          host: 'example.internal',
+          'x-real-ip': '198.51.100.42',
+        },
+        body: JSON.stringify({ rawText: 'Hello' }),
+      }),
+    );
+    expect(allowedOriginRes.status).toBe(200);
+
+    const streamingOversized = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(10 * 1024 * 1024));
+        controller.enqueue(new Uint8Array(9 * 1024 * 1024));
+        controller.close();
+      },
+    });
+    const streamOversizedRes = await triagePost(
+      new Request('http://localhost:3000/api/triage', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-real-ip': '198.51.100.41',
+        },
+        body: streamingOversized,
+        duplex: 'half',
+      } as RequestInit),
+    );
+    expect(streamOversizedRes.status).toBe(413);
   });
 });

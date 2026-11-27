@@ -13,6 +13,24 @@ export interface ExternalVerifierConfig {
 const MAX_MED_LOOKUPS = 3;
 const MAX_LOCATION_LOOKUPS = 2;
 
+function deduplicateCaseInsensitive(values: readonly string[], limit: number): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of values) {
+    const trimmed = raw.trim();
+    const key = trimmed.toLowerCase();
+    if (trimmed.length === 0 || seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    result.push(trimmed);
+    if (result.length >= limit) {
+      break;
+    }
+  }
+  return result;
+}
+
 export class CompositeExternalVerifier implements ExternalVerifierPort {
   private readonly config: ExternalVerifierConfig;
 
@@ -41,8 +59,8 @@ export class CompositeExternalVerifier implements ExternalVerifierPort {
     }
 
     const base = this.buildBaseParams(params.nowIso, params.signal);
-    const meds = [...new Set(params.medications)].slice(0, MAX_MED_LOOKUPS);
-    const locs = [...new Set(params.locations)].slice(0, MAX_LOCATION_LOOKUPS);
+    const meds = deduplicateCaseInsensitive(params.medications, MAX_MED_LOOKUPS);
+    const locs = deduplicateCaseInsensitive(params.locations, MAX_LOCATION_LOOKUPS);
 
     const tasks: Array<Promise<EvidenceRecord>> = [
       ...meds.map((drugName) => verifyMedicationWithOpenFda({ ...base, drugName })),

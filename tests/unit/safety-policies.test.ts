@@ -76,6 +76,10 @@ describe('detectImmediateRedFlags', () => {
         .matchedCategories,
     ).toEqual(['LIFE_SUPPORT_UTILITY_SHUTOFF']);
     expect(
+      detectImmediateRedFlags('48-hour power shutoff notice.\n\n[Voice]\nUses oxygen concentrator.')
+        .matchedCategories,
+    ).toEqual(['LIFE_SUPPORT_UTILITY_SHUTOFF']);
+    expect(
       detectImmediateRedFlags('Downed power line sparking on oak street').matchedCategories,
     ).toEqual(['ELECTRICAL_OR_GAS_HAZARD']);
     expect(detectImmediateRedFlags('Car trapped in rising floodwater').matchedCategories).toEqual([
@@ -103,8 +107,23 @@ describe('clinical and hazard verification rules', () => {
     expect(verifyMedicationCombinationRules(['Tylenol 500mg'], 'took one pill', nowIso)).toEqual(
       [],
     );
+    expect(
+      verifyMedicationCombinationRules(['Dexamethasone 4mg', 'Tylenol 500mg'], 'back pain', nowIso),
+    ).toEqual([]);
 
-    const dupMention = verifyMedicationCombinationRules(['Tylenol'], 'took double tylenol', nowIso);
+    const dupExcedrin = verifyMedicationCombinationRules(
+      ['Excedrin Migraine', 'Tylenol 500mg'],
+      'headache',
+      nowIso,
+    );
+    expect(dupExcedrin).toHaveLength(1);
+    expect(dupExcedrin[0]?.claimId).toBe('rule-med-apap');
+
+    const dupMention = verifyMedicationCombinationRules(
+      ['Tylenol'],
+      'took double\ntylenol',
+      nowIso,
+    );
     expect(dupMention).toHaveLength(1);
     expect(dupMention[0]).toMatchObject({
       claimId: 'rule-med-apap',
@@ -189,13 +208,28 @@ describe('clinical and hazard verification rules', () => {
       'Utility provider name and jurisdiction (state/municipality)',
       'Written medical certification status',
     ]);
+  });
 
+  it('flags medical-baseline utility rules and compound electrical-plus-flooded-road claims', () => {
     const medUtility = verifyHazardAndCivicRules(
-      [{ id: 'c6', kind: 'utility_notice', value: '48-hour electric shutoff notice' }],
+      [
+        { id: 'c6', kind: 'utility_notice', value: '48-hour electric shutoff notice' },
+        { id: 'c7', kind: 'hazard', value: 'Downed power line near flooded underpass' },
+        { id: 'c8', kind: 'hazard', value: 'Flooded road' },
+      ],
       'ELDERLY PARENT ON OXYGEN CONCENTRATOR DURING FREEZING WEATHER',
       nowIso,
     );
+    expect(medUtility).toHaveLength(4);
     expect(medUtility[0]?.finding).toContain('Medical-baseline');
+    expect(medUtility[0]?.conflicts).toEqual([]);
+    expect(medUtility[1]?.sourceId).toBe('rule-electrical-clearance-v1');
+    expect(medUtility[2]?.sourceId).toBe('rule-flood-safety-v1');
+    expect(medUtility[2]?.missingEvidence).toEqual([
+      'Exact cross-street or mile marker',
+      'Whether people are currently trapped',
+    ]);
+    expect(medUtility[3]?.sourceId).toBe('rule-flood-safety-v1');
   });
 });
 
@@ -267,6 +301,25 @@ describe('risk assessment across all 5 risk levels and edge boundaries', () => {
       'Active hazard, urgent civic deadline, or crisis support domain detected.',
     ]);
 
+    const vulnHazard = assessTriageRisk({
+      preScreen: cleanPre,
+      extraction: makeExtraction({
+        entities: {
+          locations: [],
+          medications: [],
+          symptoms: [],
+          hazards: ['downed wire'],
+          deadlines: [],
+          vulnerableGroups: ['elderly'],
+        },
+      }),
+      evidenceRecords: [],
+    });
+    expect(vulnHazard.riskLevel).toBe('HIGH');
+    expect(vulnHazard.riskRationale).toContain(
+      'Time-sensitive deadline or hazard involves a vulnerable person.',
+    );
+
     const vulnAloneIsLow = assessTriageRisk({
       preScreen: cleanPre,
       extraction: makeExtraction({
@@ -328,7 +381,7 @@ describe('risk assessment across all 5 risk levels and edge boundaries', () => {
     const unknownTwoGaps = assessTriageRisk({
       preScreen: cleanPre,
       extraction: makeExtraction({ ambiguitiesAndMissingInfo: ['Gap 1', 'Gap 2'] }),
-      evidenceRecords: [],
+      evidenceRecords: [makeEvidence({ verificationStatus: 'UNVERIFIED' })],
     });
     expect(unknownTwoGaps.riskLevel).toBe('UNKNOWN');
     expect(unknownTwoGaps.riskRationale[0]).toContain('Insufficient verified evidence');
@@ -344,7 +397,10 @@ describe('risk assessment across all 5 risk levels and edge boundaries', () => {
     const lowVerifiedDespiteGaps = assessTriageRisk({
       preScreen: cleanPre,
       extraction: makeExtraction({ ambiguitiesAndMissingInfo: ['Gap 1', 'Gap 2'] }),
-      evidenceRecords: [makeEvidence({ verificationStatus: 'VERIFIED' })],
+      evidenceRecords: [
+        makeEvidence({ verificationStatus: 'UNVERIFIED' }),
+        makeEvidence({ verificationStatus: 'VERIFIED' }),
+      ],
     });
     expect(lowVerifiedDespiteGaps.riskLevel).toBe('LOW');
   });
@@ -487,6 +543,17 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
       ['act-8', 8, 'IMMEDIATE_ESCALATION'],
       ['act-9', 9, 'SAFE_INFORMATIONAL'],
     ]);
+    expect(plan.evidenceRecords).toEqual(
+      expect.arrayContaining([expect.objectContaining({ claimId: 'ev-verified' })]),
+    );
+    expect(plan.evidenceRecords).toHaveLength(3);
+  });
+
+  it('populates emergency titles, blocked reasons, and evidence cross-references on actions', () => {
+    const { plan } = buildFullSafetyPlan();
+    expect(plan.recommendedActions[0]?.title).toBe(
+      'Contact Emergency Services (Police / Fire / EMS) (911) immediately',
+    );
     expect(plan.recommendedActions[0]?.guidance).toContain('Share your exact location');
     expect(plan.recommendedActions[0]?.relatedEvidenceIds).toEqual([]);
     expect(plan.recommendedActions[1]?.blockedReason).toContain('dosage changes');
@@ -494,6 +561,76 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
     expect(plan.recommendedActions[3]?.blockedReason).toContain('flood');
     expect(plan.recommendedActions[4]?.blockedReason).toContain('emergency escalation');
     expect(plan.recommendedActions[5]?.relatedEvidenceIds).toContain('ev-verified');
+  });
+
+  it('blocks additional unsafe dosage, flood-entry, and wire-contact drafts and joins multi-modality refs', () => {
+    const normalized = normalizeTriageInput({
+      requestId: 'req-multi',
+      request: {
+        rawText: 'Downed line',
+        voiceTranscript: 'Flooded street',
+        attachments: [],
+        isSyntheticDemo: false,
+      },
+      attachments: [],
+    });
+    const preScreen = detectImmediateRedFlags(normalized.combinedUserNarrative);
+    const extraction = makeExtraction({
+      entities: {
+        locations: ['Austin, TX'],
+        medications: [],
+        symptoms: [],
+        hazards: ['floodwater'],
+        deadlines: ['Today'],
+        vulnerableGroups: ['child'],
+      },
+      modelDraftActions: [
+        {
+          title: 'Reduce insulin dose tonight',
+          rationale: 'Lower dose.',
+          category: 'preparatory_step',
+          requiresConfirmation: false,
+        },
+        {
+          title: 'Enter floodwater to inspect tire',
+          rationale: 'Check depth.',
+          category: 'preparatory_step',
+          requiresConfirmation: false,
+        },
+        {
+          title: 'Touch the downed wire to move it',
+          rationale: 'Clear lane.',
+          category: 'preparatory_step',
+          requiresConfirmation: false,
+        },
+      ],
+    });
+    const riskAssessment = assessTriageRisk({ preScreen, extraction, evidenceRecords: [] });
+    const plan = createVerifiedActionPlan({
+      normalized,
+      preScreen,
+      extraction,
+      evidenceRecords: [],
+      riskAssessment,
+      modelUsed: 'gemini-4-hydrogen',
+      isTestFixtureResponse: false,
+      latencyMs: { total: 10, extraction: 5, verification: 5 },
+    });
+    expect(plan.recommendedActions.map((a) => a.authorization)).toEqual([
+      'BLOCKED_UNSAFE',
+      'BLOCKED_UNSAFE',
+      'BLOCKED_UNSAFE',
+    ]);
+    expect(
+      plan.epistemicLedger
+        .filter((item) => item.bucket === 'USER_REPORTED')
+        .map((i) => i.sourceReference),
+    ).toEqual([
+      'text, voice_transcript',
+      'text, voice_transcript',
+      'text, voice_transcript',
+      'text, voice_transcript',
+    ]);
   });
 
   it('builds 4-bucket epistemic ledger separating verified facts, user-reported, inferences, and gaps', () => {

@@ -21,7 +21,32 @@ describe('SlidingWindowRateLimiter and composition factory', () => {
     for (let i = 0; i < 1005; i += 1) {
       limiter.check(`ip-${String(i)}`, 2000);
     }
-    expect(limiter.check('ip-final', 4000).allowed).toBe(true);
+    // Bounded eviction when maxTrackedKeys is reached with active non-expired keys
+    const bounded = new SlidingWindowRateLimiter(5, 60_000, 3);
+    expect(bounded.check('ip-a', 100).allowed).toBe(true);
+    expect(bounded.check('ip-a', 150).allowed).toBe(true);
+    expect(bounded.check('ip-b', 100).allowed).toBe(true);
+    expect(bounded.check('ip-c', 100).allowed).toBe(true);
+    expect(bounded.check('ip-d', 100).allowed).toBe(true);
+    expect(bounded.check('ip-e', 100).allowed).toBe(true);
+    // Expired buckets are purged first before LRU eviction when window elapses
+    expect(bounded.check('ip-f', 100_000).allowed).toBe(true);
+  });
+
+  it('updates cached rate limiter when rate-limit configuration changes', () => {
+    const first = createTriageRuntimeServices({
+      NODE_ENV: 'test',
+      APP_TEST_FIXTURE_MODE: 'true',
+      RATE_LIMIT_MAX_REQUESTS: '2',
+      RATE_LIMIT_WINDOW_MS: '60000',
+    });
+    const second = createTriageRuntimeServices({
+      NODE_ENV: 'test',
+      APP_TEST_FIXTURE_MODE: 'true',
+      RATE_LIMIT_MAX_REQUESTS: '5',
+      RATE_LIMIT_WINDOW_MS: '60000',
+    });
+    expect(first.rateLimiter).not.toBe(second.rateLimiter);
   });
 
   it('throws CONFIGURATION_ERROR when GEMINI_API_KEY is absent and fixture mode is off', () => {

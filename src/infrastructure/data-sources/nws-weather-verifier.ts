@@ -33,11 +33,16 @@ function sanitizeLocation(location: string): string {
     .slice(0, 80);
 }
 
+function toWeatherSlug(value: string): string {
+  const slug = value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'loc';
+}
+
 function buildWeatherFallback(location: string, nowIso: string, reason: string): EvidenceRecord {
-  const slug =
-    sanitizeLocation(location)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-') || 'loc';
+  const slug = toWeatherSlug(sanitizeLocation(location));
   return {
     claimId: `wx-${slug}`,
     claimValue: location,
@@ -135,7 +140,7 @@ async function lookupWeatherRecord(
   }
   const finding = await fetchConditionsSummary(place, signal, fetcher);
   return {
-    claimId: `wx-${cleanLocation.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    claimId: `wx-${toWeatherSlug(cleanLocation)}`,
     claimValue: originalLocation,
     sourceId: 'nws-open-meteo',
     sourceName: 'NWS Alerts & Open-Meteo Weather',
@@ -158,7 +163,7 @@ export async function verifyLocationWeather(params: {
   readonly signal?: AbortSignal;
 }): Promise<EvidenceRecord> {
   const cleanLocation = sanitizeLocation(params.location);
-  if (cleanLocation.length < 2) {
+  if (cleanLocation.replace(/[^a-zA-Z0-9]/g, '').length < 2) {
     return buildWeatherFallback(
       params.location,
       params.nowIso,

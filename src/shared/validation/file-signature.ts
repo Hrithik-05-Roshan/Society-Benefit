@@ -70,6 +70,8 @@ const SIGNATURE_MATCHERS: Readonly<Record<SupportedMimeType, (bytes: Uint8Array)
   'audio/webm': isWebm,
 };
 
+const BASE64_BODY_REGEX = /^[A-Za-z0-9+/]+={0,2}$/;
+
 export function decodeAndVerifyAttachmentSignature(
   base64Data: string,
   declaredMimeType: SupportedMimeType,
@@ -77,11 +79,12 @@ export function decodeAndVerifyAttachmentSignature(
   | { readonly valid: true; readonly bytes: Uint8Array }
   | { readonly valid: false; readonly reason: string } {
   const sanitized = base64Data.trim();
-  if (sanitized.length === 0 || !/^[A-Za-z0-9+/=]+$/.test(sanitized)) {
+  if (sanitized.length === 0 || sanitized.length % 4 !== 0 || !BASE64_BODY_REGEX.test(sanitized)) {
     return { valid: false, reason: 'Attachment data must be valid base64.' };
   }
 
-  const bytes = Uint8Array.from(Buffer.from(sanitized, 'base64'));
+  const buffer = Buffer.from(sanitized, 'base64');
+  const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   if (bytes.byteLength === 0) {
     return { valid: false, reason: 'Attachment file is empty.' };
   }

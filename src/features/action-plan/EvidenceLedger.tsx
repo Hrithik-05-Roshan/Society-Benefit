@@ -11,6 +11,11 @@ function VerificationIcon(props: { readonly status: EvidenceRecord['verification
   return <ShieldQuestion className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />;
 }
 
+function formatRetrievedTimestamp(iso: string): string {
+  const parsed = Date.parse(iso);
+  return Number.isNaN(parsed) ? iso : new Date(parsed).toLocaleString();
+}
+
 function EvidenceFooter(props: { readonly record: EvidenceRecord }) {
   const { record } = props;
   return (
@@ -19,7 +24,10 @@ function EvidenceFooter(props: { readonly record: EvidenceRecord }) {
         Source: {record.sourceName} ({record.sourceType})
       </span>
       <div className="flex items-center gap-3">
-        <span>Retrieved: {new Date(record.retrievedAt).toLocaleString()}</span>
+        <span>
+          Retrieved:{' '}
+          <time dateTime={record.retrievedAt}>{formatRetrievedTimestamp(record.retrievedAt)}</time>
+        </span>
         {record.sourceUrl && (
           <a
             href={record.sourceUrl}

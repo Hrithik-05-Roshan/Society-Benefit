@@ -14,14 +14,18 @@ export interface TriageRuntimeServices {
   readonly rateLimiter: SlidingWindowRateLimiter;
 }
 
-let cachedRateLimiter: SlidingWindowRateLimiter | undefined;
+let cachedRateLimiter:
+  { readonly key: string; readonly limiter: SlidingWindowRateLimiter } | undefined;
 
 function getRateLimiter(config: ServerConfig): SlidingWindowRateLimiter {
-  cachedRateLimiter ??= new SlidingWindowRateLimiter(
-    config.rateLimitMaxRequests,
-    config.rateLimitWindowMs,
-  );
-  return cachedRateLimiter;
+  const key = `${String(config.rateLimitMaxRequests)}:${String(config.rateLimitWindowMs)}`;
+  if (cachedRateLimiter?.key !== key) {
+    cachedRateLimiter = {
+      key,
+      limiter: new SlidingWindowRateLimiter(config.rateLimitMaxRequests, config.rateLimitWindowMs),
+    };
+  }
+  return cachedRateLimiter.limiter;
 }
 
 export function createTriageRuntimeServices(

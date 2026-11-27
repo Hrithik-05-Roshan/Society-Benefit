@@ -27,6 +27,7 @@ interface AppErrorOptions {
   readonly userMessage: string;
   readonly recoveryGuidance: string;
   readonly retryable: boolean;
+  readonly retryAfterSeconds?: number;
   readonly internalDetail?: string;
   readonly cause?: unknown;
 }
@@ -37,6 +38,7 @@ export class AppError extends Error {
   readonly userMessage: string;
   readonly recoveryGuidance: string;
   readonly retryable: boolean;
+  readonly retryAfterSeconds: number | undefined;
   readonly internalDetail: string | undefined;
 
   constructor(options: AppErrorOptions) {
@@ -47,6 +49,7 @@ export class AppError extends Error {
     this.userMessage = options.userMessage;
     this.recoveryGuidance = options.recoveryGuidance;
     this.retryable = options.retryable;
+    this.retryAfterSeconds = options.retryAfterSeconds;
     this.internalDetail = options.internalDetail;
   }
 

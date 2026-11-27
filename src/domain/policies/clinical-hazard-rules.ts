@@ -9,7 +9,7 @@ const ACETAMINOPHEN_ALIASES = [
   'paracetamol',
   'nyquil',
   'dayquil',
-  'exa',
+  'excedrin',
 ];
 
 function normalizeTerm(value: string): string {
@@ -71,9 +71,8 @@ function checkDuplicateAcetaminophen(
   nowIso: string,
 ): EvidenceRecord | undefined {
   const hits = loweredMeds.filter((m) => ACETAMINOPHEN_ALIASES.some((alias) => m.includes(alias)));
-  const duplicateMention = /\b(two|double|extra|both)\b.*\b(tylenol|acetaminophen|pain)\b/i.test(
-    loweredNarrative,
-  );
+  const duplicateMention =
+    /\b(two|double|extra|both)\b[\s\S]*\b(tylenol|acetaminophen|pain)\b/i.test(loweredNarrative);
   if (hits.length < 2 && !(hits.length >= 1 && duplicateMention)) {
     return undefined;
   }
@@ -102,25 +101,48 @@ export function verifyMedicationCombinationRules(
   return [bleed, apap].filter((item): item is EvidenceRecord => Boolean(item));
 }
 
-function evaluateHazardClaim(claim: ExtractionClaim, nowIso: string): EvidenceRecord | undefined {
+const HAZARD_MISSING_EVIDENCE = [
+  'Exact cross-street or mile marker',
+  'Whether people are currently trapped',
+] as const;
+
+function evaluateHazardClaim(claim: ExtractionClaim, nowIso: string): EvidenceRecord[] {
   const val = claim.value.toLowerCase();
-  if (!/\b(power\s*line|wire|electrical|flood|water\s+on\s+road)\b/.test(val)) {
-    return undefined;
+  const isElectrical = /\b(power\s*lines?|wires?|electrical)\b/.test(val);
+  const isFlood = /\b(flood(?:ed|ing|water|s)?|water\s+on\s+road)\b/.test(val);
+  const matches: EvidenceRecord[] = [];
+
+  if (isElectrical) {
+    matches.push(
+      buildRuleEvidence({
+        claim,
+        sourceId: 'rule-electrical-clearance-v1',
+        sourceName: 'Deterministic Utility & Electrical Hazard Rule',
+        status: 'VERIFIED',
+        finding:
+          'Treat every downed wire as energized. Stay at least 35 feet (10 meters) away and contact 911 and the local electric utility.',
+        missingEvidence: HAZARD_MISSING_EVIDENCE,
+        nowIso,
+      }),
+    );
   }
-  const isElectrical = /\b(power\s*line|wire|electrical)\b/.test(val);
-  return buildRuleEvidence({
-    claim,
-    sourceId: isElectrical ? 'rule-electrical-clearance-v1' : 'rule-flood-safety-v1',
-    sourceName: isElectrical
-      ? 'Deterministic Utility & Electrical Hazard Rule'
-      : 'Deterministic NOAA/NWS Flood Safety Rule',
-    status: 'VERIFIED',
-    finding: isElectrical
-      ? 'Treat every downed wire as energized. Stay at least 35 feet (10 meters) away and contact 911 and the local electric utility.'
-      : 'Never walk, swim, or drive through floodwaters ("Turn Around, Don\'t Drown"). As little as 12 inches of moving water can carry away most vehicles.',
-    missingEvidence: ['Exact cross-street or mile marker', 'Whether people are currently trapped'],
-    nowIso,
-  });
+
+  if (isFlood) {
+    matches.push(
+      buildRuleEvidence({
+        claim,
+        sourceId: 'rule-flood-safety-v1',
+        sourceName: 'Deterministic NOAA/NWS Flood Safety Rule',
+        status: 'VERIFIED',
+        finding:
+          'Never walk, swim, or drive through floodwaters ("Turn Around, Don\'t Drown"). As little as 12 inches of moving water can carry away most vehicles.',
+        missingEvidence: HAZARD_MISSING_EVIDENCE,
+        nowIso,
+      }),
+    );
+  }
+
+  return matches;
 }
 
 function evaluateUtilityClaim(
@@ -158,10 +180,7 @@ export function verifyHazardAndCivicRules(
 
   for (const claim of claims) {
     if (claim.kind === 'hazard') {
-      const hazardEvidence = evaluateHazardClaim(claim, nowIso);
-      if (hazardEvidence) {
-        records.push(hazardEvidence);
-      }
+      records.push(...evaluateHazardClaim(claim, nowIso));
     } else if (claim.kind === 'utility_notice') {
       records.push(evaluateUtilityClaim(claim, lowerNarrative, nowIso));
     }
