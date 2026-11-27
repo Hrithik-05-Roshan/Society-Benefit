@@ -47,7 +47,8 @@ for (let i = 0; i < ITERATIONS; i += 1) {
   const normalized = normalizeTriageInput({
     requestId: `bench-${String(i)}`,
     request: {
-      rawText: 'Mom took Warfarin 5mg and Ibuprofen 400mg, experiencing chest pain and 48-hour shutoff.',
+      rawText:
+        'Mom took Warfarin 5mg and Ibuprofen 400mg, experiencing chest pain and 48-hour shutoff.',
       voiceTranscript: 'Started 20 minutes ago.',
       locationHint: 'Austin, TX',
       attachments: [],
@@ -58,10 +59,22 @@ for (let i = 0; i < ITERATIONS; i += 1) {
   const preScreen = detectImmediateRedFlags(normalized.combinedUserNarrative);
   const nowIso = '2026-11-28T00:00:00.000Z';
   const evidenceRecords = [
-    ...verifyMedicationCombinationRules(sampleExtraction.entities.medications, normalized.combinedUserNarrative, nowIso),
-    ...verifyHazardAndCivicRules(sampleExtraction.claimsToVerify, normalized.combinedUserNarrative, nowIso),
+    ...verifyMedicationCombinationRules(
+      sampleExtraction.entities.medications,
+      normalized.combinedUserNarrative,
+      nowIso,
+    ),
+    ...verifyHazardAndCivicRules(
+      sampleExtraction.claimsToVerify,
+      normalized.combinedUserNarrative,
+      nowIso,
+    ),
   ];
-  const riskAssessment = assessTriageRisk({ preScreen, extraction: sampleExtraction, evidenceRecords });
+  const riskAssessment = assessTriageRisk({
+    preScreen,
+    extraction: sampleExtraction,
+    evidenceRecords,
+  });
   createVerifiedActionPlan({
     normalized,
     preScreen,

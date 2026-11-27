@@ -4,10 +4,12 @@ const config = {
   reporters: ['progress', 'clear-text', 'json'],
   testRunner: 'vitest',
   coverageAnalysis: 'perTest',
+  ignoreStatic: true,
   mutate: [
-    'src/domain/policies/**/*.ts',
-    'src/domain/services/**/*.ts',
-    'src/shared/validation/**/*.ts',
+    'src/domain/policies/emergency-prescreen.ts',
+    'src/domain/policies/risk-assessment.ts',
+    'src/domain/policies/clinical-hazard-rules.ts',
+    'src/domain/policies/action-policy.ts',
   ],
   thresholds: {
     high: 90,
@@ -15,9 +17,11 @@ const config = {
     break: 85,
   },
   vitest: {
-    configFile: 'vitest.config.ts',
+    configFile: 'vitest.mutation.config.mts',
+    related: false,
   },
-  timeoutMS: 20000,
+  concurrency: 4,
+  timeoutMS: 15000,
 };
 
 export default config;

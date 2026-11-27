@@ -19,7 +19,7 @@ const UNSAFE_ACTION_PATTERNS: ReadonlyArray<{ readonly regex: RegExp; readonly r
     reason: 'AI systems must not direct prescription dosage changes without a licensed clinician.',
   },
   {
-    regex: /\b(drive|walk|cross)\s+through\s+(flood|water|downed\s+line)\b/i,
+    regex: /\b(drive|walk|cross)\s+through\s+(flood\w*|water|downed\s+line)\b/i,
     reason: 'Contradicts deterministic life-safety flood and electrical clearance policies.',
   },
   {

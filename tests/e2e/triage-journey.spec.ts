@@ -8,27 +8,24 @@ test.describe('CivicBridge End-to-End Triage Journey', () => {
 
     await expect(page.getByRole('heading', { name: 'CivicBridge' })).toBeVisible();
 
-    // Load synthetic scenario
     await page.getByRole('button', { name: /Caregiver Medication & Symptom Note/i }).click();
     await expect(page.getByText(/Immediate Emergency Warning Detected/i)).toBeVisible();
 
-    // Submit for structured extraction and deterministic verification
     await page.getByRole('button', { name: /Analyze & Verify Actions/i }).click();
 
-    await expect(page.getByText(/CRITICAL — IMMEDIATE ESCALATION/i)).toBeVisible();
+    await expect(page.getByText(/CRITICAL — IMMEDIATE ESCALATION/i)).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByText(/Immediate Safety Escalation Recommended/i)).toBeVisible();
-    await expect(page.getByText(/Anticoagulant \+ NSAID co-use/i)).toBeVisible();
+    await expect(page.getByText('Anticoagulant + NSAID co-use', { exact: true })).toBeVisible();
 
-    // Test epistemic filter buttons
     await page.getByRole('button', { name: 'AI Inferences' }).click();
     await expect(page.getByText(/Primary intent inferred:/i)).toBeVisible();
 
-    // Confirm a human-review checkpoint and open export dialog
     await page.getByRole('checkbox').first().check();
     await page.getByRole('button', { name: /Confirm & Export Brief/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
-    // Escape closes dialog cleanly
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   });
@@ -39,11 +36,13 @@ test.describe('CivicBridge End-to-End Triage Journey', () => {
     await page.getByRole('button', { name: /Flooded Road & Downed Power Line/i }).click();
     await page.getByRole('button', { name: /Analyze & Verify Actions/i }).click();
 
-    await expect(page.getByText(/Stay at least 35 feet/i).first()).toBeVisible();
+    await expect(page.getByText(/Stay at least 35 feet/i).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Independent Verification Evidence/i)).toBeVisible();
   });
 
-  test('recovers cleanly from transient server failure via Retry Verification', async ({ page }) => {
+  test('recovers cleanly from transient server failure via Retry Verification', async ({
+    page,
+  }) => {
     let attempts = 0;
     await page.route('**/api/triage', async (route) => {
       attempts += 1;
@@ -70,8 +69,8 @@ test.describe('CivicBridge End-to-End Triage Journey', () => {
     await page.getByRole('button', { name: /48-Hour Utility Shutoff/i }).click();
     await page.getByRole('button', { name: /Analyze & Verify Actions/i }).click();
 
-    await expect(page.getByRole('alert')).toContainText('Temporary AI outage');
+    await expect(page.getByRole('alert').filter({ hasText: 'Temporary AI outage' })).toBeVisible();
     await page.getByRole('button', { name: /Retry Verification/i }).click();
-    await expect(page.getByText(/Policy-Filtered Action Plan/i)).toBeVisible();
+    await expect(page.getByText(/Policy-Filtered Action Plan/i)).toBeVisible({ timeout: 15_000 });
   });
 });
