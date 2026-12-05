@@ -13,10 +13,10 @@
 
 ## Measured Pipeline Benchmark
 
-Executed via `node scripts/benchmark-pipeline.mjs` (200 iterations of normalization + red-flag pre-screen + clinical/hazard rules + risk assessment + action policy):
+Executed via `npm run perf:benchmark` (`node scripts/benchmark-pipeline.mjs`, 200 iterations of normalization + red-flag pre-screen + clinical/hazard rules + risk assessment + action policy):
 
-- **Total elapsed (200 runs)**: `53.46 ms`
-- **Average per triage evaluation**: `0.2673 ms`
-- **Heap delta**: `-0.02 MB`
+- **Total elapsed (200 runs)**: Sub-200 ms across verification runs (`36.82–149.59 ms`)
+- **Average per triage evaluation**: `< 1.0 ms/run` (`0.1841–0.7479 ms/run`)
+- **Heap delta**: `-0.09 MB to +0.11 MB`
 
 _Note: External Gemini API and public API (`api.fda.gov`, `api.weather.gov`, `api.open-meteo.com`) latencies depend on external network conditions and are tracked separately in `plan.latencyMs.extraction` and `plan.latencyMs.verification`._

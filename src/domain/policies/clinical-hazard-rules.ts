@@ -63,12 +63,12 @@ function checkBleedingInteraction(
 
 function checkDuplicateAcetaminophen(
   loweredMeds: readonly string[],
-  loweredNarrative: string,
+  narrative: string,
   nowIso: string,
 ): EvidenceRecord | undefined {
   const hits = loweredMeds.filter((m) => ACETAMINOPHEN_ALIASES.some((alias) => m.includes(alias)));
   const duplicateMention =
-    /\b(two|double|extra|both)\b[\s\S]*\b(tylenol|acetaminophen|pain)\b/i.test(loweredNarrative);
+    /\b(two|double|extra|both)\b[\s\S]*\b(tylenol|acetaminophen|pain)\b/i.test(narrative);
   if (hits.length < 2 && !(hits.length >= 1 && duplicateMention)) {
     return undefined;
   }
@@ -91,9 +91,8 @@ export function verifyMedicationCombinationRules(
   nowIso: string,
 ): EvidenceRecord[] {
   const loweredMeds = medications.map((m) => m.toLowerCase());
-  const loweredNarrative = narrative.toLowerCase();
   const bleed = checkBleedingInteraction(loweredMeds, nowIso);
-  const apap = checkDuplicateAcetaminophen(loweredMeds, loweredNarrative, nowIso);
+  const apap = checkDuplicateAcetaminophen(loweredMeds, narrative, nowIso);
   return [bleed, apap].filter((item): item is EvidenceRecord => Boolean(item));
 }
 

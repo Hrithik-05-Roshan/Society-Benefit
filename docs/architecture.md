@@ -6,8 +6,8 @@ CivicBridge uses a **modular monolith** with strict inward dependency direction 
 
 - **`src/domain/`**: Pure TypeScript domain models, Unicode/injection normalization, deterministic emergency pre-screening, clinical/hazard verification rules, conservative risk assessment, and safety action filtering. Has **zero** dependencies on React, Next.js, browser APIs, or `@google/genai`.
 - **`src/application/`**: Orchestrates the 9-stage triage pipeline (`processTriageRequest`) against narrow port interfaces (`TriageExtractorPort`, `ExternalVerifierPort`). Never imports concrete infrastructure adapters or UI code.
-- **`src/infrastructure/`**: Implements ports for `@google/genai` (`GeminiTriageExtractor`), non-production test fixture extraction (`TestFixtureTriageExtractor`), public APIs (`openfda-medication-verifier.ts`, `nws-weather-verifier.ts`), sliding-window rate limiting, and the composition root (`triage-service-factory.ts`).
-- **`src/features/` & `src/app/`**: Feature-encapsulated React 19 UI modules (`input-capture`, `action-plan`, `triage-workspace`) exporting public surfaces via `index.ts` barrels, plus Next.js App Router pages and API handlers.
+- **`src/infrastructure/`**: Implements ports for `@google/genai` (`GeminiTriageExtractor`), non-production test fixture extraction (`TestFixtureTriageExtractor`), Zod-validated public APIs (`http-json.ts`, `openfda-medication-verifier.ts`, `nws-weather-verifier.ts`, `weather-schemas.ts`), sliding-window rate limiting, and the composition root (`triage-service-factory.ts`).
+- **`src/features/` & `src/app/`**: Feature-encapsulated React 19 UI modules (`input-capture`, `action-plan`, `triage-workspace` including `triage-api-client.ts` and `use-triage-controller.ts`) exporting public surfaces via `index.ts` barrels, plus Next.js App Router pages and API handlers. In the UI idle panel (`TriageOutputPane.tsx`), the backend's 9 engineering stages map cleanly onto 6 user-facing pipeline steps.
 
 ## Data Flow
 

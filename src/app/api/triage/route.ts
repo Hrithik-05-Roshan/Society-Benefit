@@ -9,9 +9,7 @@ import {
 import { loadServerConfig } from '@/shared/configuration/env';
 import { AppError, normalizeUnknownError } from '@/shared/errors/app-error';
 import { logEvent } from '@/shared/utilities/logger';
-
-// Accommodates up to 3 base64-encoded 4 MB attachments (~16 MB) plus JSON/text metadata.
-const MAX_REQUEST_BODY_BYTES = 18 * 1024 * 1024;
+import { MAX_ATTACHMENT_MB, MAX_REQUEST_BODY_BYTES } from '@/shared/validation/constants';
 
 function resolveClientIdentifier(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');
@@ -41,7 +39,7 @@ function payloadTooLargeError(): AppError {
     code: 'INVALID_INPUT',
     httpStatus: 413,
     userMessage: 'Request payload exceeds maximum allowed size.',
-    recoveryGuidance: 'Reduce attachment sizes under 4 MB each and retry.',
+    recoveryGuidance: `Reduce attachment sizes under ${String(MAX_ATTACHMENT_MB)} MB each and retry.`,
     retryable: false,
   });
 }

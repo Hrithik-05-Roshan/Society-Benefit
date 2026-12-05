@@ -16,6 +16,16 @@ function formatRetrievedTimestamp(iso: string): string {
   return Number.isNaN(parsed) ? iso : new Date(parsed).toLocaleString();
 }
 
+function buildStableEvidenceKeys(records: readonly EvidenceRecord[]): readonly string[] {
+  const seenCounts = new Map<string, number>();
+  return records.map((record) => {
+    const semanticBase = `${record.sourceId}::${record.claimId}::${record.claimValue}::${record.verificationStatus}`;
+    const occurrence = seenCounts.get(semanticBase) ?? 0;
+    seenCounts.set(semanticBase, occurrence + 1);
+    return occurrence === 0 ? semanticBase : `${semanticBase}::${String(occurrence)}`;
+  });
+}
+
 function EvidenceFooter(props: { readonly record: EvidenceRecord }) {
   const { record } = props;
   return (
@@ -88,10 +98,11 @@ export function EvidenceLedger(props: { readonly records: readonly EvidenceRecor
       </p>
     );
   }
+  const keys = buildStableEvidenceKeys(props.records);
   return (
     <ul className="space-y-3" aria-label="Verification evidence records">
-      {props.records.map((record) => (
-        <EvidenceRecordCard key={`${record.sourceId}-${record.claimId}`} record={record} />
+      {props.records.map((record, index) => (
+        <EvidenceRecordCard key={keys[index]} record={record} />
       ))}
     </ul>
   );

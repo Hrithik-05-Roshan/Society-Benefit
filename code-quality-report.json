@@ -4,30 +4,30 @@
   "repository": "Society-Benefit",
   "generatedFrom": "verified-cli-outputs",
   "inventory": {
-    "srcFilesTotal": 46,
-    "srcTypeScriptAndTsxFiles": 45,
+    "srcFilesTotal": 52,
+    "srcTypeScriptAndTsxFiles": 51,
     "srcStylesheetFiles": 1,
-    "jscpdAnalyzedFiles": 43,
-    "depcruiseModules": 53,
-    "depcruiseDependencies": 132,
+    "jscpdAnalyzedFiles": 49,
+    "depcruiseModules": 59,
+    "depcruiseDependencies": 148,
     "unitContractIntegrationTestFiles": 8,
     "playwrightSpecFiles": 2,
     "optInSmokeTestFiles": 1
   },
   "architectureAssessment": {
     "pattern": "Hexagonal / Clean Modular Monolith",
-    "qualitativeAssessment": "Strict inward dependency direction separating Next.js presentation/API, application use-case/ports, pure deterministic domain policies, infrastructure adapters, and shared validation schemas.",
+    "qualitativeAssessment": "Strict inward dependency direction separating Next.js presentation/API, application use-case/ports, pure deterministic domain policies, infrastructure adapters, and centralized shared validation constants/schemas.",
     "measuredEnforcement": {
       "tool": "dependency-cruiser",
-      "modulesCruised": 53,
-      "dependenciesCruised": 132,
+      "modulesCruised": 59,
+      "dependenciesCruised": 148,
       "circularDependencies": 0,
       "boundaryViolations": 0,
       "status": "PASS"
     }
   },
   "maintainabilityAssessment": {
-    "qualitativeAssessment": "High modularity with <=200-line modules, readonly domain models, table-driven safety rules, shared single-source validation constants, and strict port abstraction boundaries.",
+    "qualitativeAssessment": "High modularity with <=200-line modules, readonly domain models, table-driven safety rules, centralized shared validation constants, Zod-validated external API schemas, and strict port abstraction boundaries.",
     "measuredThresholds": {
       "maxMeaningfulLinesPerFileLimit": 200,
       "maxMeaningfulLinesPerFunctionLimit": 45,
@@ -38,7 +38,7 @@
   "complexityMetrics": {
     "cyclomaticComplexityRule": "eslint complexity <= 10",
     "cognitiveComplexityRule": "AST cognitive complexity <= 15 (scripts/check-complexity.mjs)",
-    "sourceFilesChecked": 45,
+    "sourceFilesChecked": 51,
     "cyclomaticViolations": 0,
     "cognitiveViolations": 0,
     "lengthViolations": 0,
@@ -47,9 +47,9 @@
   "duplicationMetrics": {
     "tool": "jscpd",
     "thresholdPercent": 3,
-    "filesAnalyzed": 43,
-    "totalLines": 4780,
-    "totalTokens": 25786,
+    "filesAnalyzed": 49,
+    "totalLines": 5100,
+    "totalTokens": 27822,
     "clonesFound": 0,
     "duplicatedLinesPercent": 0,
     "duplicatedTokensPercent": 0,
@@ -62,6 +62,7 @@
     },
     "eslint": {
       "status": "PASS",
+      "version": "9.39.5",
       "errors": 0,
       "warnings": 0,
       "preset": "eslint-config-next/core-web-vitals + typescript-eslint strictTypeChecked"
@@ -92,14 +93,14 @@
     "vitest": {
       "status": "PASS",
       "testFilesPassed": 8,
-      "testsPassed": 49,
+      "testsPassed": 56,
       "testsFailed": 0,
       "coverage": {
         "provider": "v8",
-        "statementsPercent": 99.46,
-        "branchesPercent": 95.34,
+        "statementsPercent": 99.42,
+        "branchesPercent": 95.09,
         "functionsPercent": 100,
-        "linesPercent": 99.44,
+        "linesPercent": 99.4,
         "domainPoliciesPercent": {
           "statements": 100,
           "branches": 100,
@@ -118,16 +119,16 @@
       "tool": "StrykerJS",
       "status": "PASS",
       "breakThresholdPercent": 85,
-      "totalMutationScorePercent": 99.47,
-      "coveredMutationScorePercent": 99.47,
-      "killedOrTimedOut": 374,
-      "survived": 2,
+      "totalMutationScorePercent": 99.73,
+      "coveredMutationScorePercent": 99.73,
+      "killedOrTimedOut": 373,
+      "survived": 1,
       "noCoverage": 0,
       "perFileScorePercent": {
         "action-policy.ts": 100,
         "emergency-prescreen.ts": 100,
         "risk-assessment.ts": 100,
-        "clinical-hazard-rules.ts": 98.55
+        "clinical-hazard-rules.ts": 99.27
       }
     },
     "playwright": {
@@ -139,9 +140,9 @@
     },
     "domainPipelineBenchmark": {
       "iterations": 200,
-      "totalMs": 49.92,
-      "avgPerRunMs": 0.2496,
-      "heapDeltaMB": 0.11
+      "totalMs": 149.59,
+      "avgPerRunMs": 0.7479,
+      "heapDeltaMB": -0.09
     }
   },
   "deadCodeFindings": {
@@ -153,6 +154,10 @@
   },
   "dependencyHealth": {
     "runtimeDependenciesCount": 6,
+    "nodeEnginesConstraint": ">=22.13.0 <23 || >=24.0.0",
+    "npmCiStatus": "PASS",
+    "npmLsStatus": "PASS",
+    "npmAuditProductionVulnerabilities": 0,
     "npmAuditLevel": "high",
     "criticalVulnerabilities": 0,
     "highVulnerabilities": 0,
@@ -163,19 +168,20 @@
   },
   "verifiedEngineeringStandards": [
     "Prettier consistent formatting",
-    "ESLint strictTypeChecked with zero any and zero non-null assertions",
+    "ESLint 9.39.5 strictTypeChecked aligned with eslint-config-next peer dependencies",
     "TypeScript strict mode with noUncheckedIndexedAccess and exactOptionalPropertyTypes",
     "Automated dependency-cruiser layer boundary enforcement",
     "AST cognitive complexity (<=15) and ESLint cyclomatic complexity (<=10) enforcement",
     "Zero code duplication (0.00% jscpd)",
     "Zero unused code/exports/dependencies (knip)",
-    "Zod v4 validation at env, HTTP, AI extraction, and plan boundaries plus magic-byte file verification",
-    "StrykerJS domain safety policy mutation testing (99.47%)",
+    "Centralized shared validation constants module (src/shared/validation/constants.ts)",
+    "Zod v4 validation across env, HTTP requests, Gemini outputs, upstream external APIs, and response plans",
+    "StrykerJS domain safety policy mutation testing (99.73%)",
     "Playwright desktop/mobile E2E and axe-core WCAG 2.2 AA verification"
   ],
   "remainingLimitations": [
     "Process-local SlidingWindowRateLimiter protects single-node instances; multi-instance horizontal scaling requires a shared gateway or distributed store in front of /api/triage and trusted reverse-proxy x-forwarded-for sanitization.",
-    "Five moderate transitive advisories remain inside dev-only tooling (@stryker-mutator/core -> minimatch and typed-rest-client -> qs); none are shipped in the production bundle and require upstream Stryker updates.",
+    "Five moderate transitive advisories remain inside dev-only tooling (@stryker-mutator/core -> minimatch and typed-rest-client -> qs); none are shipped in the production runtime bundle.",
     "Opt-in live Gemini smoke test (tests/contract/live-gemini.smoke.test.ts) was not executed without RUN_LIVE_GEMINI_SMOKE=true and a user-supplied GEMINI_API_KEY.",
     "Manual assistive-technology testing with physical screen readers (NVDA/JAWS/VoiceOver) was not automated in CI."
   ]

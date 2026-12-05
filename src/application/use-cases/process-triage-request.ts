@@ -12,10 +12,11 @@ import { assessTriageRisk } from '@/domain/policies/risk-assessment';
 import { normalizeTriageInput } from '@/domain/services/normalize-input';
 import { AppError } from '@/shared/errors/app-error';
 import {
-  decodeAndVerifyAttachmentSignature,
   MAX_ATTACHMENT_MB,
+  SUPPORTED_FORMAT_LABEL,
   type SupportedMimeType,
-} from '@/shared/validation/file-signature';
+} from '@/shared/validation/constants';
+import { decodeAndVerifyAttachmentSignature } from '@/shared/validation/file-signature';
 import { TriageRequestSchema } from '@/shared/validation/triage-input-schema';
 import type { GeminiExtraction } from '@/shared/validation/triage-output-schema';
 import {
@@ -41,7 +42,7 @@ function validateAndDecodeAttachments(
         code: 'UNSUPPORTED_MEDIA',
         httpStatus: 400,
         userMessage: `Attachment "${att.fileName}" failed security validation: ${verification.reason}`,
-        recoveryGuidance: `Upload a valid PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, or WEBM file under ${String(MAX_ATTACHMENT_MB)} MB.`,
+        recoveryGuidance: `Upload a valid ${SUPPORTED_FORMAT_LABEL} file under ${String(MAX_ATTACHMENT_MB)} MB.`,
         retryable: false,
       });
     }

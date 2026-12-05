@@ -168,7 +168,7 @@ export function createVerifiedActionPlan(params: {
   readonly modelUsed: string;
   readonly isTestFixtureResponse: boolean;
   readonly latencyMs: VerifiedActionPlan['latencyMs'];
-  readonly nowIso?: string;
+  readonly nowIso: string;
 }): VerifiedActionPlan {
   const { normalized, preScreen, extraction, evidenceRecords, riskAssessment } = params;
   const evidenceIds = evidenceRecords.map((ev) => ev.claimId);
@@ -179,7 +179,7 @@ export function createVerifiedActionPlan(params: {
 
   return {
     requestId: normalized.requestId,
-    generatedAt: params.nowIso ?? new Date().toISOString(),
+    generatedAt: params.nowIso,
     isSyntheticDemo: normalized.isSyntheticDemo,
     isTestFixtureResponse: params.isTestFixtureResponse,
     modelUsed: params.modelUsed,

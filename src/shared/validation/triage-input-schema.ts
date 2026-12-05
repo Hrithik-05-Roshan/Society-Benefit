@@ -1,9 +1,14 @@
 import { z } from 'zod';
-import { MAX_ATTACHMENTS_COUNT, SUPPORTED_MIME_TYPES } from './file-signature';
-
-export const MAX_INPUT_TEXT_LENGTH = 12000;
-export const MAX_LOCATION_LENGTH = 120;
-export const MAX_CLARIFICATIONS_LENGTH = 2000;
+import {
+  MAX_ATTACHMENT_BASE64_LENGTH,
+  MAX_ATTACHMENT_COUNT,
+  MAX_ATTACHMENT_FILENAME_LENGTH,
+  MAX_ATTACHMENT_ID_LENGTH,
+  MAX_CLARIFICATION_LENGTH,
+  MAX_INPUT_TEXT_LENGTH,
+  MAX_LOCATION_LENGTH,
+  SUPPORTED_MIME_TYPES,
+} from './constants';
 
 export const InputSourceModalitySchema = z.enum([
   'text',
@@ -14,10 +19,10 @@ export const InputSourceModalitySchema = z.enum([
 ]);
 
 const TriageAttachmentSchema = z.object({
-  id: z.string().trim().min(1).max(64),
-  fileName: z.string().trim().min(1).max(160),
+  id: z.string().trim().min(1).max(MAX_ATTACHMENT_ID_LENGTH),
+  fileName: z.string().trim().min(1).max(MAX_ATTACHMENT_FILENAME_LENGTH),
   mimeType: z.enum(SUPPORTED_MIME_TYPES),
-  base64Data: z.string().min(4).max(6_000_000),
+  base64Data: z.string().min(4).max(MAX_ATTACHMENT_BASE64_LENGTH),
 });
 
 export const TriageRequestSchema = z
@@ -25,8 +30,8 @@ export const TriageRequestSchema = z
     rawText: z.string().max(MAX_INPUT_TEXT_LENGTH).default(''),
     voiceTranscript: z.string().max(MAX_INPUT_TEXT_LENGTH).default(''),
     locationHint: z.string().trim().max(MAX_LOCATION_LENGTH).optional(),
-    attachments: z.array(TriageAttachmentSchema).max(MAX_ATTACHMENTS_COUNT).default([]),
-    clarifications: z.string().max(MAX_CLARIFICATIONS_LENGTH).optional(),
+    attachments: z.array(TriageAttachmentSchema).max(MAX_ATTACHMENT_COUNT).default([]),
+    clarifications: z.string().max(MAX_CLARIFICATION_LENGTH).optional(),
     isSyntheticDemo: z.boolean().default(false),
   })
   .refine(

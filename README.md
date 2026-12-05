@@ -21,14 +21,17 @@ In acute moments—elderly medication confusion, flash flooding near downed powe
 
 ## 2. Core Functionality & 9-Stage Workflow
 
-1. **Input Capture**: Accepts typed/pasted text, live browser voice dictation (with full text fallback), location context, and up to 3 attachments (`PNG`, `JPEG`, `WEBP`, `PDF`, `WAV`, `MP3`, `OGG`, `WEBM`, max 4 MB each).
-2. **Normalization**: Enforces Unicode NFC normalization, strips control characters, preserves source modality references, and scans for instruction-override phrasing.
-3. **Intent Extraction & 4. Structured Transformation**: Calls Gemini (`gemini-4-hydrogen` by default, configurable via `GEMINI_MODEL`) with JSON Schema-constrained multimodal extraction (`GeminiExtractionSchema`).
-4. **Independent Verification**: Verifies claims concurrently against deterministic clinical/hazard safety policies and live public APIs (**OpenFDA Drug Labeling API**, **Open-Meteo Geocoding & Forecast**, and **US National Weather Service Alerts**).
-5. **Risk Assessment**: Classifies `CRITICAL`, `HIGH`, `MODERATE`, `LOW`, or `UNKNOWN` conservatively, separating **Verified Facts**, **User-Reported**, **AI Inferences**, and **Missing Information**.
-6. **Action Policy & Authorization**: Blocks unsafe AI directives (e.g., autonomous dosage changes or entering floodwater), surfaces immediate 911/988/Poison Control contacts for critical red flags, and gates consequential exports behind human confirmation.
-7. **Action Presentation**: Renders accessible, high-contrast status cards, evidence provenance ledger, and epistemic filters.
-8. **Outcome Handling**: Supports inline missing-detail clarification + re-verification, request cancellation, error retry, and human-confirmed JSON brief export.
+1. **Input Capture**: Accepts typed/pasted text, live browser voice dictation (with bounded transcript appending and full text fallback), location context, and up to 3 attachments (`PNG`, `JPEG`, `WEBP`, `PDF`, `WAV`, `MP3`, `OGG`, `WEBM`, max 4 MB each).
+2. **Normalization**: Enforces Unicode NFC normalization, strips control characters, verifies magic-byte signatures, preserves source modality references, and scans for instruction-override phrasing.
+3. **Intent Extraction**: Calls Gemini (`gemini-4-hydrogen` by default, configurable via `GEMINI_MODEL`) to identify primary user intent, urgent symptoms, medications, hazards, deadlines, and vulnerable groups.
+4. **Structured Transformation**: Constrains multimodal Gemini outputs via strict JSON Schema and `GeminiExtractionSchema` Zod validation, treating extracted content strictly as untrusted data.
+5. **Independent Verification**: Verifies claims concurrently against deterministic clinical/hazard safety policies and live public APIs (**OpenFDA Drug Labeling API**, **Open-Meteo Geocoding & Forecast**, and **US National Weather Service Alerts**) with Zod-validated upstream responses.
+6. **Risk Assessment**: Classifies `CRITICAL`, `HIGH`, `MODERATE`, `LOW`, or `UNKNOWN` conservatively, separating **Verified Facts**, **User-Reported**, **AI Inferences**, and **Missing Information**.
+7. **Action Policy & Authorization**: Blocks unsafe AI directives (e.g., autonomous dosage changes or entering floodwater), surfaces immediate 911/988/Poison Control contacts for critical red flags, and gates consequential exports behind human confirmation.
+8. **Action Presentation**: Renders accessible, high-contrast status cards, evidence provenance ledger, and epistemic filters.
+9. **Outcome Handling**: Supports inline missing-detail clarification + re-verification, request cancellation, error retry, and human-confirmed JSON brief export.
+
+> **UI Pipeline Summary Mapping**: In the client idle panel (`src/features/triage-workspace/TriageOutputPane.tsx`), these 9 architecture stages are presented to users as 6 concise steps: (1) Input Capture & Signature Check, (2) Unicode & Safety Normalization, (3) Gemini Structured Extraction _(Stages 3–4)_, (4) OpenFDA, NWS & Rule Verification _(Stage 5)_, (5) Conservative Risk Classification _(Stage 6)_, and (6) Policy-Filtered Safe Actions _(Stages 7–9)_.
 
 ---
 
@@ -45,7 +48,7 @@ Gemini (`@google/genai`) serves strictly as the **multimodal structured extracti
 - **Validation**: Zod v4 (`4.6.7`) + magic-byte file signature verification
 - **Styling & Icons**: Tailwind CSS v4 + `lucide-react`
 - **Testing**: Vitest 5 + React Testing Library + Playwright + `@axe-core/playwright` + StrykerJS 10
-- **Static Analysis**: ESLint 10 (`typescript-eslint` strictTypeChecked), Prettier, Knip, `dependency-cruiser`, `jscpd`, AST complexity check
+- **Static Analysis**: ESLint 9 (`9.39.5`, aligned with `eslint-config-next@16.4.6` plugins, `typescript-eslint` strictTypeChecked), Prettier, Knip, `dependency-cruiser`, `jscpd`, AST complexity check
 
 ---
 
@@ -89,7 +92,7 @@ tests/
 
 ## 7. Prerequisites, Installation & Configuration
 
-- **Node.js**: 22 LTS (`v22.20.0` verified) and npm 10+
+- **Node.js**: 22 LTS (`.nvmrc` pinned at `22.20.0`; `"engines"` enforces `>=22.13.0 <23 || >=24.0.0`) and npm 10+
 - **Install dependencies**:
   ```bash
   npm ci
@@ -140,10 +143,10 @@ RUN_LIVE_GEMINI_SMOKE=true npm run test:live-smoke
 
 CivicBridge enforces strict automated static analysis, modular architecture boundaries, type safety, security scanning, and mutation testing. Full engineering analysis, file-by-file evidence, and the evaluation traceability matrix live in **[CODE_QUALITY.md](CODE_QUALITY.md)** and **[code-quality-report.json](code-quality-report.json)**.
 
-- **Architecture & Modularity**: Hexagonal / Clean Modular Monolith verified by `dependency-cruiser` (`0` violations across `53` modules / `132` dependencies) and `knip` (`0` unused exports, files, or dependencies).
-- **Complexity & Duplication**: `0` ESLint (`complexity <= 10`, `max-depth <= 3`, `max-lines <= 200`, `max-lines-per-function <= 45`) and AST cognitive complexity (`<= 15`) violations across all `45` TS/TSX source files; **`0.00%` code duplication** (`jscpd`).
+- **Architecture & Modularity**: Hexagonal / Clean Modular Monolith verified by `dependency-cruiser` (`0` violations across `59` modules / `148` dependencies) and `knip` (`0` unused exports, files, or dependencies).
+- **Complexity & Duplication**: `0` ESLint (`complexity <= 10`, `max-depth <= 3`, `max-lines <= 200`, `max-lines-per-function <= 45`) and AST cognitive complexity (`<= 15`) violations across all `51` TS/TSX source files (`52` files in `src/` including `globals.css`); **`0.00%` code duplication** (`jscpd` across `49` analyzed files).
 - **Type Safety & Build**: Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `0` errors) and clean Next.js `16.4.6` Turbopack production build (`npm run build`).
-- **Testing & Mutation Score**: **`49/49` Vitest unit/contract/integration tests** (`99.46%` statements, `95.34%` branches, **`100.00%` functions**, `99.44%` lines, **`100%` across `src/domain/policies/`**), **`99.47%` StrykerJS mutation score**, **`8/8` Playwright desktop + mobile E2E & WCAG 2.2 AA scans** (`0` violations), and **`0` high/critical vulnerabilities** (`npm audit --audit-level=high`).
+- **Testing & Mutation Score**: **`56/56` Vitest unit/contract/integration tests** (`99.42%` statements, `95.09%` branches, **`100.00%` functions**, `99.40%` lines, **`100%` across `src/domain/policies/`**), **`99.73%` StrykerJS mutation score** (`373/374` killed), **`8/8` Playwright desktop + mobile E2E & WCAG 2.2 AA scans** (`0` violations), and **`0` production vulnerabilities** (`npm audit --omit=dev`; `0` high/critical across full tree).
 
 ---
 
@@ -152,8 +155,8 @@ CivicBridge enforces strict automated static analysis, modular architecture boun
 CivicBridge follows a multi-layer safety-first testing strategy combining deterministic domain mutation testing, React component behavioral testing, full API route integration tests, and desktop/mobile Playwright E2E + WCAG 2.2 AA verification. Full testing methodology, coverage breakdown, edge-case inventory, and traceability matrix live in **[TESTING.md](TESTING.md)** and **[testing-report.json](testing-report.json)**.
 
 - **Testing Frameworks**: Vitest `5.1.2` (`@vitest/coverage-v8`), React Testing Library `16.3.3`, Playwright `1.65.1`, `@axe-core/playwright` `4.14.1`, and StrykerJS `10.1.1`.
-- **Verified Test Statistics**: **`49/49` Vitest tests (`8` suites)** + **`8/8` Playwright browser/a11y runs** (`100%` pass rate, `0` failed, `0` skipped) and **`99.47%` domain mutation score** (`374/376` killed, `0` uncovered).
-- **Verified Coverage Metrics**: **`99.46%` statements | `95.34%` branches | `100.00%` functions | `99.44%` lines** (enforced thresholds in `vitest.config.mts`: `99/94/99/99`).
+- **Verified Test Statistics**: **`56/56` Vitest tests (`8` suites)** + **`8/8` Playwright browser/a11y runs** (`100%` pass rate, `0` failed, `0` skipped) and **`99.73%` domain mutation score** (`373/374` killed, `0` uncovered).
+- **Verified Coverage Metrics**: **`99.42%` statements | `95.09%` branches | `100.00%` functions | `99.40%` lines** (enforced thresholds in `vitest.config.mts`: `99/94/99/99`).
 - **Quick Execution Commands**: `npm run test` (all unit/contract/integration), `npm run test:coverage` (V8 coverage report + threshold gate), `npx playwright test` (E2E + WCAG 2.2 AA), `npm run test:mutation` (StrykerJS), and `npm run verify` (complete gate).
 
 ---

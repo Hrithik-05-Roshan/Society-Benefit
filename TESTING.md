@@ -8,13 +8,13 @@ Central testing methodology, coverage verification, edge-case assurance, mutatio
 
 CivicBridge verifies high-stakes civic, health, severe weather, and utility-shutoff triage workflows across five distinct testing layers (unit, contract, API integration, end-to-end/accessibility, and domain mutation testing):
 
-- **Test Execution & Reliability**: **`49/49` Vitest tests (`8` suites)** and **`8/8` Playwright desktop + mobile E2E/WCAG scans (`2` spec files)** pass (**`100%` pass rate, `0` failed, `0` skipped, `0` flaky**).
+- **Test Execution & Reliability**: **`56/56` Vitest tests (`8` suites)** and **`8/8` Playwright desktop + mobile E2E/WCAG scans (`2` spec files)** pass (**`100%` pass rate, `0` failed, `0` skipped, `0` flaky**).
 - **Verified Code Coverage (Vitest v8)**:
-  - **Statements**: **`99.46%`** (enforced threshold: `99%`)
-  - **Branches**: **`95.34%`** (enforced threshold: `94%`)
+  - **Statements**: **`99.42%`** (enforced threshold: `99%`)
+  - **Branches**: **`95.09%`** (enforced threshold: `94%`)
   - **Functions**: **`100.00%`** (enforced threshold: `99%`)
-  - **Lines**: **`99.44%`** (enforced threshold: `99%`)
-- **Domain Safety Mutation Score (`StrykerJS`)**: **`99.47%`** (`374` killed, `2` survived, `0` uncovered vs `85%` CI break threshold), including **`100.00%`** across `action-policy.ts`, `emergency-prescreen.ts`, and `risk-assessment.ts`.
+  - **Lines**: **`99.40%`** (enforced threshold: `99%`)
+- **Domain Safety Mutation Score (`StrykerJS`)**: **`99.73%`** (`373` killed, `1` survived, `0` uncovered vs `85%` CI break threshold), including **`100.00%`** across `action-policy.ts`, `emergency-prescreen.ts`, and `risk-assessment.ts`.
 - **Full Static, Security & Build Integrity**: `0` ESLint/Prettier/TypeScript/architecture/unused/duplication/complexity errors, `0` high/critical `npm audit` findings, `0` secret scan findings, and clean Next.js `16.4.6` production build.
 
 ---
@@ -60,20 +60,20 @@ tests/
 ## 4. Testing Methodology
 
 - **Arrange–Act–Assert (AAA)**: Every test constructs explicit inputs/mocks, executes a user action or public API call, and asserts observable DOM, HTTP, schema, or domain outcomes.
-- **Safety-First Verification Pyramid**: Pure deterministic safety rules (`src/domain/policies/`) carry both `100%` structural coverage and `99.47%` mutation resistance; external I/O adapters verify HTTP status/error contracts cleanly; browser E2E validates real hydration, routing, and ARIA landmarks.
+- **Safety-First Verification Pyramid**: Pure deterministic safety rules (`src/domain/policies/`) carry both `100%` structural coverage and `99.73%` mutation resistance; external I/O adapters verify HTTP status/error contracts cleanly; browser E2E validates real hydration, routing, and ARIA landmarks.
 - **Schema Contract Discipline**: Tests validate API responses and Gemini fixtures through the exact runtime Zod schemas (`VerifiedActionPlanSchema`, `GeminiExtractionSchema`, `TriageRequestSchema`).
 
 ---
 
 ## 5. Unit Testing Assessment
 
-Unit suites (`38` test cases across `5` files) exercise all pure domain functions, shared schemas, security utilities, DI composition root, and React client components:
+Unit suites (`44` test cases across `5` files) exercise all pure domain functions, shared schemas, security utilities, DI composition root, and React client components:
 
-- `tests/unit/safety-policies.test.ts` (`13` tests): Verifies `detectImmediateRedFlags`, `verifyMedicationCombinationRules`, `verifyHazardAndCivicRules`, `assessTriageRisk`, and `createVerifiedActionPlan` (including injected `nowIso`, all 5 risk tiers, all 4 epistemic buckets, and unsafe medical/flood/electrical action blocks).
-- `tests/unit/normalize-input.test.ts` (`9` tests): Verifies production `testFixtureMode` lockdown, PII log scrubbing, unknown exception normalization, NFC + control character cleanup, prompt injection flagging, magic-byte inspection across all 8 MIME types, and exact schema length/count/byte boundaries.
+- `tests/unit/safety-policies.test.ts` (`15` tests): Verifies `detectImmediateRedFlags`, `verifyMedicationCombinationRules`, `verifyHazardAndCivicRules`, `assessTriageRisk`, and `createVerifiedActionPlan` (including required explicit `nowIso` determinism, case-insensitive narrative rules, all 5 risk tiers, all 4 epistemic buckets, and unsafe medical/flood/electrical action blocks).
+- `tests/unit/normalize-input.test.ts` (`9` tests): Verifies production `testFixtureMode` lockdown, PII log scrubbing, unknown exception normalization, NFC + control character cleanup, prompt injection flagging, magic-byte inspection across all 8 MIME types, and exact centralized schema length/count/byte/ID/filename/base64 boundaries.
 - `tests/unit/infrastructure-security.test.ts` (`5` tests): Verifies sliding-window rate limits, window expiry reset, LRU/expired bucket eviction (`2,000` default & custom caps including `0`), factory cache invalidation on config change, `503` missing-key guard, and direct use-case invocation without `AbortSignal`.
-- `tests/unit/input-controls.test.tsx` (`4` tests): Verifies file MIME/size/count rejection, UUID ID length/uniqueness, `FileReader.onerror` handling, `AttachmentDropzone` triggers, `VoiceInputControl` (`SpeechRecognition`, `webkitSpeechRecognition`, non-final interim ignore, `start()` error, `onerror`/`onend`, SSR server snapshot via `renderToString`, unmount `stop()`), and `EvidenceLedger` valid/invalid timestamp rendering.
-- `tests/unit/triage-workspace.test.tsx` (`7` tests): Verifies semantic landmarks, scenario loading, epistemic filter toggles, clarification re-verification, empty clarification no-op, simultaneous `multiple` attachment uploads & submission payload serialization, `blob:` URL revocation, stale-abort race protection, non-CRITICAL UI rendering, modal Tab/Shift+Tab focus trap, non-Escape key retention, and brief JSON download.
+- `tests/unit/input-controls.test.tsx` (`6` tests): Verifies file MIME/size/count rejection, partial-batch failure handling, `crypto.randomUUID()` & `getRandomValues` fallback IDs, `mergeAttachmentDrafts` duplicate-ID/capacity `blob:` revocation, `FileReader.onerror` handling, `VoiceInputControl` (`SpeechRecognition`, `webkitSpeechRecognition`, rapid event accumulation, `MAX_INPUT_TEXT_LENGTH` bounded appending + truncation notice + manual clamp, SSR snapshot, unmount `stop()`), and `EvidenceLedger` semantic key disambiguation & timestamp fallback rendering.
+- `tests/unit/triage-workspace.test.tsx` (`9` tests): Verifies semantic landmarks, scenario loading, synthetic-demo reset on `locationHint` and attachment edits, concurrent/rapid multi-file selection & capacity limits, epistemic filter toggles, clarification re-verification, empty clarification no-op, defensive HTTP response parsing (`parseTriageHttpResponse` on empty/HTML/malformed/503), `DOMException` & `Error` `AbortError` handling, stale-abort race protection, modal Tab/Shift+Tab focus trap, and brief JSON download.
 
 ---
 
@@ -106,15 +106,15 @@ Every stage of the CivicBridge 9-stage workflow (`Input Capture`, `Normalization
 
 ## 9. Statement Coverage
 
-- **Verified total (`vitest run --coverage`)**: **`99.46%` statements** across `src/` (`exclude: ['src/app/layout.tsx']` in `vitest.config.mts`), exceeding the enforced `99%` threshold.
-- Every server module (`route.ts`, `health/route.ts`, `process-triage-request.ts`, all `domain/` modules, all `infrastructure/` modules except one graceful catch branch, and all `shared/` modules) achieves **`100%` statement coverage**.
+- **Verified total (`vitest run --coverage`)**: **`99.42%` statements** across `src/` (`exclude: ['src/app/layout.tsx']` in `vitest.config.mts`), exceeding the enforced `99%` threshold.
+- Every server module (`route.ts`, `health/route.ts`, `process-triage-request.ts`, all `domain/` modules, all `infrastructure/` modules except one graceful weather catch branch, and all `shared/` modules) achieves **`100%` statement coverage**.
 
 ---
 
 ## 10. Branch Coverage
 
-- **Verified total**: **`95.34%` branches**, exceeding the enforced `94%` threshold.
-- `src/domain/policies/` (`action-policy.ts`, `clinical-hazard-rules.ts`, `emergency-prescreen.ts`, `risk-assessment.ts`), `ActionPlanSections.tsx`, `ActionChecklistCard.tsx`, `EpistemicSection.tsx`, `EvidenceLedger.tsx`, `RiskBadge.tsx`, `TriageFormSections.tsx`, `TriageInputForm.tsx`, `composite-external-verifier.ts`, `openfda-medication-verifier.ts`, `Gemini` extractors, and all `env`/`error`/`logger`/output schemas hit **`100%` branch coverage**.
+- **Verified total**: **`95.09%` branches**, exceeding the enforced `94%` threshold.
+- `src/domain/policies/` (`action-policy.ts`, `clinical-hazard-rules.ts`, `emergency-prescreen.ts`, `risk-assessment.ts`), `ActionPlanSections.tsx`, `ActionChecklistCard.tsx`, `EpistemicSection.tsx`, `EvidenceLedger.tsx`, `RiskBadge.tsx`, `TriageFormSections.tsx`, `TriageInputForm.tsx`, `voice-transcript.ts`, `composite-external-verifier.ts`, `http-json.ts`, `openfda-medication-verifier.ts`, `weather-schemas.ts`, `Gemini` extractors, and all `env`/`error`/`logger`/output/constant schemas hit **`100%` branch coverage**.
 
 ---
 
@@ -126,8 +126,8 @@ Every stage of the CivicBridge 9-stage workflow (`Input Capture`, `Normalization
 
 ## 12. Line Coverage
 
-- **Verified total**: **`99.44%` lines**, exceeding the enforced `99%` threshold.
-- Only 3 client UI modules remain slightly below `100%` due to non-browser SSR or unreachable DOM invariants (`ActionConfirmDialog.tsx`: `97.87%`, `VoiceInputControl.tsx`: `95.08%`, `TriageWorkspace.tsx`: `98.43%`).
+- **Verified total**: **`99.40%` lines**, exceeding the enforced `99%` threshold.
+- Only 4 client/adapter modules remain slightly below `100%` due to SSR/unreachable DOM or defensive catch guards (`ActionConfirmDialog.tsx`: `97.87%`, `VoiceInputControl.tsx`: `94.91%`, `triage-api-client.ts`: `97.82%`, `nws-weather-verifier.ts`: `97.50%`).
 
 ---
 
@@ -148,9 +148,10 @@ Directly verified exact inclusive vs `+1` off-by-one boundaries:
 
 - Text length: `12,000` accepted vs `12,001` rejected (`MAX_INPUT_TEXT_LENGTH`)
 - Location hint: `120` accepted vs `121` rejected (`MAX_LOCATION_LENGTH`)
-- Clarifications: `2,000` accepted vs `2,001` rejected (`MAX_CLARIFICATIONS_LENGTH`)
-- Attachments count: `3` accepted vs `4` rejected (`MAX_ATTACHMENTS_COUNT`)
-- Attachment binary size: `0` rejected, `4,194,304` (`4 MB`) exact JPEG accepted vs `4,194,305` (`4 MB + 1`) rejected (`MAX_ATTACHMENT_BYTES`)
+- Clarifications: `2,000` accepted vs `2,001` rejected (`MAX_CLARIFICATION_LENGTH`)
+- Attachments count: `3` accepted vs `4` rejected (`MAX_ATTACHMENT_COUNT`)
+- Attachment binary size: `0` rejected, `4,194,304` (`4 MB`) exact JPEG accepted vs `4,194,305` (`4 MB + 1`) rejected (`MAX_ATTACHMENT_SIZE_BYTES`)
+- Attachment metadata bounds: ID (`64`/`65`), filename (`160`/`161`), base64 payload (`6,000,000`/`6,000,001`)
 - Risk tier `UNKNOWN` threshold: `1` ambiguity -> `LOW` vs `>= 2` ambiguities without verified evidence -> `UNKNOWN`
 - Lookup caps: max `3` unique medications (OpenFDA) and `2` unique locations (Open-Meteo/NWS) verified across `5` medications and `4` locations (`expect(results).toHaveLength(5)`)
 
@@ -201,7 +202,7 @@ Regression prevention is enforced at four layers:
 
 1. **GitHub Actions CI (`.github/workflows/ci.yml`)**: Executes `npm run verify`, `npx playwright test`, and `npm run test:mutation` on pushes/PRs.
 2. **Vitest V8 Coverage Gate (`vitest.config.mts`)**: Fails builds if statements `< 99%`, lines `< 99%`, functions `< 99%`, or branches `< 94%`.
-3. **Stryker Mutation Break Threshold (`stryker.config.mjs`)**: Fails builds if domain safety policy mutation score falls below `85%` (current: `99.47%`).
+3. **Stryker Mutation Break Threshold (`stryker.config.mjs`)**: Fails builds if domain safety policy mutation score falls below `85%` (current: `99.73%`).
 4. **Static Gates (`npm run verify`)**: Prettier, ESLint `strictTypeChecked`, TypeScript strict, `dependency-cruiser`, `knip`, `jscpd`, `check-complexity`, `security:check`, and `next build`.
 
 ---
@@ -210,7 +211,7 @@ Regression prevention is enforced at four layers:
 
 - Global `afterEach(() => cleanup())` in `tests/setup.ts` isolates every React render.
 - Tests restore every spy and global stub (`vi.unstubAllGlobals()`, `.mockRestore()`, `try / finally` restoring `process.env`) and avoid arbitrary `sleep()` timeouts, relying instead on deterministic `waitFor`, deferred promises, and unique client IPs per rate-limit integration sub-case.
-- Repeated post-edit executions of `npm run verify` (`33.74s` Vitest) and `npx playwright test` (`51.6s`) completed with zero failures and zero flakiness.
+- Repeated post-edit executions of `npm run verify` and `npx playwright test` completed with zero failures and zero flakiness.
 
 ---
 
@@ -225,40 +226,40 @@ Regression prevention is enforced at four layers:
 
 ## 22. File-by-File Testing Assessment
 
-| Test File                                    | Scope                                                                                         | Test Count | Key Verified Modules                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------: | ----------------------------------------------------------------------------- |
-| `tests/unit/safety-policies.test.ts`         | Emergency prescreen, med/hazard rules, risk tiers, action policy & epistemic ledger           |         13 | `src/domain/policies/*`                                                       |
-| `tests/unit/normalize-input.test.ts`         | Env, logger, error normalization, Unicode/injection, magic bytes, schema bounds               |          9 | `src/domain/services/*`, `src/shared/**`                                      |
-| `tests/unit/infrastructure-security.test.ts` | Rate limiter, LRU eviction, DI factory, direct use-case pipeline                              |          5 | `src/infrastructure/security/*`, `composition/*`, `process-triage-request.ts` |
-| `tests/unit/input-controls.test.tsx`         | Dropzone, `attachment-utils`, `VoiceInputControl` (+ SSR & webkit), `EvidenceLedger`          |          4 | `src/features/input-capture/*`, `EvidenceLedger.tsx`                          |
-| `tests/unit/triage-workspace.test.tsx`       | Controller state, abort races, attachments payload, clarifications, modal focus trap & export |          7 | `src/features/triage-workspace/*`, `src/features/action-plan/*`               |
-| `tests/contract/external-verifiers.test.ts`  | OpenFDA, Open-Meteo geocoding/forecast, NWS alerts + throw/HTTP fallback, verifier cache      |          3 | `src/infrastructure/data-sources/*`                                           |
-| `tests/contract/gemini-adapter.test.ts`      | Gemini JSON schema, multimodal parts, 429 retry, error mapping, test fixtures                 |          3 | `src/infrastructure/gemini/*`                                                 |
-| `tests/integration/triage-api.test.ts`       | `/api/health` and `/api/triage` full HTTP contract, CORS, DoS, rate-limit, 503                |          5 | `src/app/api/health/route.ts`, `src/app/api/triage/route.ts`                  |
-| `tests/e2e/triage-journey.spec.ts`           | Full browser journeys (`desktop-chromium`, `mobile-chromium`)                                 |      3 x 2 | Full Next.js App Router UI + API                                              |
-| `tests/accessibility/wcag.spec.ts`           | WCAG 2.2 AA axe-core scans (`desktop-chromium`, `mobile-chromium`)                            |      1 x 2 | `layout.tsx`, `page.tsx`, all features                                        |
-| `tests/contract/live-gemini.smoke.test.ts`   | Opt-in live Gemini endpoint smoke (`RUN_LIVE_GEMINI_SMOKE=true`)                              | 1 (opt-in) | Live Gemini API integration                                                   |
+| Test File                                    | Scope                                                                                                  | Test Count | Key Verified Modules                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------: | ----------------------------------------------------------------------------- |
+| `tests/unit/safety-policies.test.ts`         | Emergency prescreen, med/hazard rules, risk tiers, action policy & explicit-timestamp checks           |         15 | `src/domain/policies/*`                                                       |
+| `tests/unit/normalize-input.test.ts`         | Env, logger, error normalization, Unicode/injection, magic bytes, centralized schema bounds            |          9 | `src/domain/services/*`, `src/shared/**`                                      |
+| `tests/unit/infrastructure-security.test.ts` | Rate limiter, LRU eviction, DI factory, headless use-case call                                         |          5 | `src/infrastructure/security/*`, `composition/*`, `process-triage-request.ts` |
+| `tests/unit/input-controls.test.tsx`         | Dropzone, `attachment-utils`, `VoiceInputControl` + `voice-transcript`, `EvidenceLedger`               |          6 | `src/features/input-capture/*`, `EvidenceLedger.tsx`                          |
+| `tests/unit/triage-workspace.test.tsx`       | Controller state, `triage-api-client`, abort races, concurrent attachments, clarifications, modal trap |          9 | `src/features/triage-workspace/*`, `src/features/action-plan/*`               |
+| `tests/contract/external-verifiers.test.ts`  | OpenFDA, Open-Meteo geocoding/forecast, NWS alerts, Zod schema validation & dosage claimIds            |          4 | `src/infrastructure/data-sources/*`                                           |
+| `tests/contract/gemini-adapter.test.ts`      | Gemini JSON schema, multimodal parts, 429 retry, error mapping, test fixtures                          |          3 | `src/infrastructure/gemini/*`                                                 |
+| `tests/integration/triage-api.test.ts`       | `/api/health` and `/api/triage` full HTTP contract, CORS, DoS, rate-limit, 503                         |          5 | `src/app/api/health/route.ts`, `src/app/api/triage/route.ts`                  |
+| `tests/e2e/triage-journey.spec.ts`           | Full browser journeys (`desktop-chromium`, `mobile-chromium`)                                          |      3 x 2 | Full Next.js App Router UI + API                                              |
+| `tests/accessibility/wcag.spec.ts`           | WCAG 2.2 AA axe-core scans (`desktop-chromium`, `mobile-chromium`)                                     |      1 x 2 | `layout.tsx`, `page.tsx`, all features                                        |
+| `tests/contract/live-gemini.smoke.test.ts`   | Opt-in live Gemini endpoint smoke (`RUN_LIVE_GEMINI_SMOKE=true`)                                       | 1 (opt-in) | Live Gemini API integration                                                   |
 
 ---
 
 ## 23. Feature-to-Test Traceability Matrix
 
-| Application Feature                             | Source File                                                         | Test File                                                                  | Test Scenarios                                                                                                               | Verified Coverage                   | Status |
-| ----------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------ |
-| Emergency red-flag prescreen (911/988/Poison)   | `src/domain/policies/emergency-prescreen.ts`                        | `tests/unit/safety-policies.test.ts`                                       | Cardiac, stroke, anaphylaxis, self-harm, electrical, life-support shutoff, flood, benign                                     | `100%` Stmt/Br/Fn/Ln (`100%` mut)   | PASS   |
-| Clinical & hazard rule verification             | `src/domain/policies/clinical-hazard-rules.ts`                      | `tests/unit/safety-policies.test.ts`                                       | Warfarin+NSAID bleed risk, duplicate APAP, electrical clearance, NWS flood rule, medical baseline utility                    | `100%` Stmt/Br/Fn/Ln (`98.55%` mut) | PASS   |
-| Conservative 5-tier risk classification         | `src/domain/policies/risk-assessment.ts`                            | `tests/unit/safety-policies.test.ts`                                       | CRITICAL banner, HIGH conflicts/vulnerable/hazards/crisis, MODERATE meds/symptoms, UNKNOWN (`>=2` gaps), LOW                 | `100%` Stmt/Br/Fn/Ln (`100%` mut)   | PASS   |
-| Action gating & 4-bucket epistemic ledger       | `src/domain/policies/action-policy.ts`                              | `tests/unit/safety-policies.test.ts`                                       | Prepended emergency contacts, blocked dosage/prescribing/flood/wire actions, confirmation gating, injected `nowIso`          | `100%` Stmt/Br/Fn/Ln (`100%` mut)   | PASS   |
-| Text normalization & prompt-injection detection | `src/domain/services/normalize-input.ts`                            | `tests/unit/normalize-input.test.ts`                                       | NFC normalization, control-char stripping, modality merge, override phrase detection                                         | `100%` Stmt/Fn/Ln (`95.45%` Br)     | PASS   |
-| File magic-byte & Zod schema validation         | `src/shared/validation/file-signature.ts`, `triage-input-schema.ts` | `tests/unit/normalize-input.test.ts`                                       | Valid/spoofed 8 MIME types, bad base64, exact length/count/4 MB boundary values                                              | `100%` Stmt/Fn/Ln (`95.45–100%` Br) | PASS   |
-| Structured logging & env/error safety           | `src/shared/utilities/logger.ts`, `env.ts`, `app-error.ts`          | `tests/unit/normalize-input.test.ts`                                       | Secret/PII scrubbing in message + meta, prod fixture lockdown, Error/non-Error wrapping                                      | `100%` Stmt/Br/Fn/Ln                | PASS   |
-| Multimodal input capture & voice dictation      | `src/features/input-capture/*`                                      | `tests/unit/input-controls.test.tsx`, `triage-workspace.test.tsx`          | Multi-file upload, UUID IDs, `FileReader` errors, blob revoke, Speech & webkitSpeech, SSR snapshot                           | `98.10%` Stmt, `100%` Fn            | PASS   |
-| Client triage state & abort race control        | `src/features/triage-workspace/*`                                   | `tests/unit/triage-workspace.test.tsx`                                     | Scenario load, attachment submit, cancel, stale-abort guard, error/retry, clarification preservation                         | `98.91%` Stmt, `100%` Fn            | PASS   |
-| Accessible action plan & export modal           | `src/features/action-plan/*`                                        | `tests/unit/triage-workspace.test.tsx`, `tests/accessibility/wcag.spec.ts` | Epistemic filter, empty clarify submit, checkbox confirmation, Tab/Shift+Tab trap, Escape/key stability, JSON brief download | `99.20%` Stmt, `100%` Fn            | PASS   |
-| Gemini structured extraction adapter            | `src/infrastructure/gemini/*`                                       | `tests/contract/gemini-adapter.test.ts`                                    | Valid JSON schema, multimodal parts, attachment-only prompt, 429 retry, 504/401/403/502 error mapping                        | `100%` Stmt/Br/Fn/Ln                | PASS   |
-| OpenFDA, NWS & Open-Meteo verification          | `src/infrastructure/data-sources/*`                                 | `tests/contract/external-verifiers.test.ts`                                | Boxed/general/plain FDA labels, Open-Meteo+NWS alerts, US NWS throw/500 degradation, deduplication                           | `100%` Stmt/Fn/Ln (`96.66%` Br)     | PASS   |
-| HTTP `/api/triage` & `/api/health` routes       | `src/app/api/triage/route.ts`, `health/route.ts`                    | `tests/integration/triage-api.test.ts`                                     | CORS `403` before `503`, same-host origin, `429` + `Retry-After`, `413`/`415`/`400`/`200` end-to-end                         | `100%` Stmt/Fn/Ln (`87.17–100%` Br) | PASS   |
-| Browser E2E & WCAG 2.2 AA compliance            | `src/app/*`, `src/features/*`                                       | `tests/e2e/triage-journey.spec.ts`, `tests/accessibility/wcag.spec.ts`     | Desktop + mobile Chromium intake-to-export, retry after 503, zero axe-core WCAG 2.2 AA violations                            | `8/8` Playwright specs passed       | PASS   |
+| Application Feature                             | Source File                                                                         | Test File                                                                  | Test Scenarios                                                                                                             | Verified Coverage                   | Status |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------ |
+| Emergency red-flag prescreen (911/988/Poison)   | `src/domain/policies/emergency-prescreen.ts`                                        | `tests/unit/safety-policies.test.ts`                                       | Cardiac, stroke, anaphylaxis, self-harm, electrical, life-support shutoff, flood, benign                                   | `100%` Stmt/Br/Fn/Ln (`100%` mut)   | PASS   |
+| Clinical & hazard rule verification             | `src/domain/policies/clinical-hazard-rules.ts`                                      | `tests/unit/safety-policies.test.ts`                                       | Warfarin+NSAID bleed risk, case-insensitive duplicate APAP, electrical clearance, NWS flood rule, medical baseline utility | `100%` Stmt/Br/Fn/Ln (`99.27%` mut) | PASS   |
+| Conservative 5-tier risk classification         | `src/domain/policies/risk-assessment.ts`                                            | `tests/unit/safety-policies.test.ts`                                       | CRITICAL banner, HIGH conflicts/vulnerable/hazards/crisis, MODERATE meds/symptoms, UNKNOWN (`>=2` gaps), LOW               | `100%` Stmt/Br/Fn/Ln (`100%` mut)   | PASS   |
+| Action gating & 4-bucket epistemic ledger       | `src/domain/policies/action-policy.ts`                                              | `tests/unit/safety-policies.test.ts`                                       | Prepended emergency contacts, blocked dosage/prescribing/flood/wire actions, confirmation gating, explicit `nowIso`        | `100%` Stmt/Br/Fn/Ln (`100%` mut)   | PASS   |
+| Text normalization & prompt-injection detection | `src/domain/services/normalize-input.ts`                                            | `tests/unit/normalize-input.test.ts`                                       | NFC normalization, control-char stripping, modality merge, override phrase detection                                       | `100%` Stmt/Fn/Ln (`95.45%` Br)     | PASS   |
+| File magic-byte & Zod schema validation         | `src/shared/validation/constants.ts`, `file-signature.ts`, `triage-input-schema.ts` | `tests/unit/normalize-input.test.ts`                                       | Valid/spoofed 8 MIME types, bad base64, exact text/location/clarification/count/4 MB/ID/filename/base64 limits             | `100%` Stmt/Fn/Ln (`95.45–100%` Br) | PASS   |
+| Structured logging & env/error safety           | `src/shared/utilities/logger.ts`, `env.ts`, `app-error.ts`                          | `tests/unit/normalize-input.test.ts`                                       | Secret/PII scrubbing in message + meta, prod fixture lockdown, Error/non-Error wrapping                                    | `100%` Stmt/Br/Fn/Ln                | PASS   |
+| Multimodal input capture & voice dictation      | `src/features/input-capture/*`                                                      | `tests/unit/input-controls.test.tsx`, `triage-workspace.test.tsx`          | Concurrent multi-file batches, duplicate/overflow revoke, Speech & webkitSpeech, bounded append, SSR snapshot              | `98.40%` Stmt, `100%` Fn            | PASS   |
+| Client triage state & HTTP transport parsing    | `src/features/triage-workspace/*`                                                   | `tests/unit/triage-workspace.test.tsx`                                     | Scenario load, `locationHint`/attachment `isSyntheticDemo` reset, stale-abort guard, empty/HTML/503 HTTP parsing           | `99.22%` Stmt, `100%` Fn            | PASS   |
+| Accessible action plan & export modal           | `src/features/action-plan/*`                                                        | `tests/unit/triage-workspace.test.tsx`, `tests/accessibility/wcag.spec.ts` | Epistemic filter, `EvidenceLedger` duplicate-key guard, Tab/Shift+Tab trap, Escape/key stability, JSON brief download      | `99.24%` Stmt, `100%` Fn            | PASS   |
+| Gemini structured extraction adapter            | `src/infrastructure/gemini/*`                                                       | `tests/contract/gemini-adapter.test.ts`                                    | Valid JSON schema, multimodal parts, attachment-only prompt, 429 retry, 504/401/403/502 error mapping                      | `100%` Stmt/Br/Fn/Ln                | PASS   |
+| OpenFDA, NWS & Open-Meteo verification          | `src/infrastructure/data-sources/*`                                                 | `tests/contract/external-verifiers.test.ts`                                | Dosage-unique FDA claimIds, Open-Meteo+NWS alerts, Zod schema rejection of malformed JSON, US NWS fallback, deduplication  | `99.15%` Stmt, `100%` Fn            | PASS   |
+| HTTP `/api/triage` & `/api/health` routes       | `src/app/api/triage/route.ts`, `health/route.ts`                                    | `tests/integration/triage-api.test.ts`                                     | CORS `403` before `503`, same-host origin, `429` + `Retry-After`, `413`/`415`/`400`/`200` end-to-end                       | `100%` Stmt/Fn/Ln (`87.17–100%` Br) | PASS   |
+| Browser E2E & WCAG 2.2 AA compliance            | `src/app/*`, `src/features/*`                                                       | `tests/e2e/triage-journey.spec.ts`, `tests/accessibility/wcag.spec.ts`     | Desktop + mobile Chromium intake-to-export, retry after 503, zero axe-core WCAG 2.2 AA violations                          | `8/8` Playwright specs passed       | PASS   |
 
 ---
 
@@ -266,13 +267,13 @@ Regression prevention is enforced at four layers:
 
 | Testing Criterion                        | Target                         | Actual Result                                        | Verification Evidence                                                     | Status |
 | ---------------------------------------- | ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------- | ------ |
-| Unit / Contract / Integration Pass Rate  | `100%` (`0` failed/skipped)    | **`49/49` passed (`100%`, `0` failed, `0` skipped)** | `npm run test:coverage` (`8` test files)                                  | PASS   |
+| Unit / Contract / Integration Pass Rate  | `100%` (`0` failed/skipped)    | **`56/56` passed (`100%`, `0` failed, `0` skipped)** | `npm run test:coverage` (`8` test files)                                  | PASS   |
 | E2E & WCAG 2.2 AA Pass Rate              | `100%` (`0` failed/violations) | **`8/8` passed (`0` axe violations)**                | `npx playwright test` (`desktop-chromium`, `mobile-chromium`)             | PASS   |
-| Statement Coverage                       | `100%` (enforced `>= 99%`)     | **`99.46%`** (`100%` on domain/API/infra core)       | `vitest run --coverage` (`vitest.config.mts`)                             | PASS   |
-| Branch Coverage                          | `>= 94%` (ideal `100%`)        | **`95.34%`** (`100%` on `src/domain/policies/*`)     | `vitest run --coverage` (`vitest.config.mts`)                             | PASS   |
+| Statement Coverage                       | `100%` (enforced `>= 99%`)     | **`99.42%`** (`100%` on domain/API/shared core)      | `vitest run --coverage` (`vitest.config.mts`)                             | PASS   |
+| Branch Coverage                          | `>= 94%` (ideal `100%`)        | **`95.09%`** (`100%` on `src/domain/policies/*`)     | `vitest run --coverage` (`vitest.config.mts`)                             | PASS   |
 | Function Coverage                        | `100%` (enforced `>= 99%`)     | **`100.00%`**                                        | `vitest run --coverage` (`All files: 100%`)                               | PASS   |
-| Line Coverage                            | `100%` (enforced `>= 99%`)     | **`99.44%`**                                         | `vitest run --coverage` (`vitest.config.mts`)                             | PASS   |
-| Mutation Score (`src/domain/policies/*`) | `>= 85%` (ideal `99%+`)        | **`99.47%` (`374/376` killed, `0` uncovered)**       | `npm run test:mutation` (`stryker.config.mjs`)                            | PASS   |
+| Line Coverage                            | `100%` (enforced `>= 99%`)     | **`99.40%`**                                         | `vitest run --coverage` (`vitest.config.mts`)                             | PASS   |
+| Mutation Score (`src/domain/policies/*`) | `>= 85%` (ideal `99%+`)        | **`99.73%` (`373/374` killed, `0` uncovered)**       | `npm run test:mutation` (`stryker.config.mjs`)                            | PASS   |
 | Production Build & Static Checks         | `0` errors across all gates    | `0` lint/TS/architecture/unused/dup/secret errors    | `npm run verify` (`prettier`, `eslint`, `tsc`, `build`, `security:check`) | PASS   |
 
 ---
@@ -312,9 +313,9 @@ npm run typecheck
 
 All checks below exited with code `0` on the final codebase:
 
-- **`npm run test:coverage`**: `8` test files passed (`8`), `49` tests passed (`49`), `0` failed, `0` skipped, duration `33.74s` — **`99.46%` Statements | `95.34%` Branches | `100.00%` Functions | `99.44%` Lines** (`domain/policies`: `100%` across all 4 metrics).
-- **`npx playwright test`**: `8` passed (`51.6s`) across `desktop-chromium` (`4/4`) and `mobile-chromium` Pixel 7 (`4/4`), `0` automated WCAG 2.2 AA violations.
-- **`npm run test:mutation`**: `Final mutation score of 99.47 is greater than or equal to break threshold 85` (`374` killed, `0` timeout, `2` survived, `0` no coverage).
+- **`npm run test:coverage`**: `8` test files passed (`8`), `56` tests passed (`56`), `0` failed, `0` skipped, duration `53.47s` — **`99.42%` Statements | `95.09%` Branches | `100.00%` Functions | `99.40%` Lines** (`domain/policies`: `100%` across all 4 metrics).
+- **`npx playwright test`**: `8` passed (`38.7s`) across `desktop-chromium` (`4/4`) and `mobile-chromium` Pixel 7 (`4/4`), `0` automated WCAG 2.2 AA violations.
+- **`npm run test:mutation`**: `Final mutation score of 99.73 is greater than or equal to break threshold 85` (`373` killed, `0` timeout, `1` survived, `0` no coverage).
 - **`npm run verify`**: Passed end-to-end (`format:check`, `lint`, `typecheck`, `check:architecture`, `check:unused`, `check:duplication`, `check:complexity`, `test:coverage`, `security:check`, `build`).
 
 ---
@@ -323,5 +324,5 @@ All checks below exited with code `0` on the final codebase:
 
 1. **Opt-in live Gemini smoke suite**: `tests/contract/live-gemini.smoke.test.ts` is excluded from default runs (`vitest.config.mts`) because it requires a user-supplied `GEMINI_API_KEY` and `RUN_LIVE_GEMINI_SMOKE=true`; it was not executed in this offline audit environment.
 2. **Manual screen-reader verification**: Automated `@axe-core/playwright` checks cover WCAG 2.2 AA programmatic rules cleanly (`0` violations), while physical screen-reader testing (NVDA, JAWS, VoiceOver) remains manual outside CI.
-3. **Unreachable browser-DOM / server-bundle edge guards**: `3` minor defensive paths (`ActionConfirmDialog.tsx:34` empty focusable element fallback when Close button is always mounted; `VoiceInputControl.tsx:35,164-165` module `typeof window === 'undefined'` guard in jsdom and disabled-button guard; `TriageWorkspace.tsx:34` fallback `'Ready.'` status) stay intentionally defensive in production code without coverage hacks or exclusions.
-4. **Equivalent / whitespace-variant mutants (`2` of `376`)**: `clinical-hazard-rules.ts:94` (`narrative.toLowerCase()` before `/i` case-insensitive regex) and line `108` (`water\s+on\s+road` multi-space variant after `on`) account for the 2 surviving mutants (`99.47%` total mutation score).
+3. **Unreachable browser-DOM / server-bundle edge guards**: Defensive SSR/empty-DOM/fallback guards (`ActionConfirmDialog.tsx:34` empty focusable element guard when Close is always mounted, `VoiceInputControl.tsx:19` server-side `window === undefined` branch and lines `144-145` unreachable microphone catch paths in jsdom, `triage-api-client.ts:123` defensive non-JSON 200 status message, `use-triage-controller.ts:97`, and `nws-weather-verifier.ts:87` malformed forecast JSON catch) stay intentionally defensive in production code without coverage hacks or exclusions.
+4. **Equivalent whitespace mutant (`1` of `374`)**: `clinical-hazard-rules.ts:107` (`water\s+on\s+road` multi-space variant after `on`) accounts for the sole surviving mutant (`99.73%` total mutation score), with zero functional test gaps.

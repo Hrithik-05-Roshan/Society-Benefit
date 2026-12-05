@@ -2,28 +2,12 @@
 
 import { Mic, MicOff } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/triage-input-schema';
-
-interface SpeechRecognitionResultLike {
-  readonly isFinal: boolean;
-  readonly 0: { readonly transcript: string } | undefined;
-}
-
-interface SpeechRecognitionEventLike {
-  readonly resultIndex: number;
-  readonly results: ArrayLike<SpeechRecognitionResultLike>;
-}
-
-interface SpeechRecognitionLike {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
+import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/constants';
+import {
+  appendBoundedTranscript,
+  extractFinalTranscript,
+  type SpeechRecognitionLike,
+} from './voice-transcript';
 
 interface WindowWithSpeech extends Window {
   SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -39,17 +23,6 @@ function getSpeechConstructor(): (new () => SpeechRecognitionLike) | undefined {
 }
 
 const emptySubscribe = () => () => undefined;
-
-function extractFinalTranscript(event: SpeechRecognitionEventLike): string {
-  let addition = '';
-  for (let i = event.resultIndex; i < event.results.length; i += 1) {
-    const result = event.results[i];
-    if (result?.isFinal && result[0]?.transcript) {
-      addition += `${result[0].transcript} `;
-    }
-  }
-  return addition.trim();
-}
 
 function startRecognition(params: {
   readonly SpeechCtor: new () => SpeechRecognitionLike;
@@ -116,7 +89,14 @@ function beginSpeechSession(params: {
     const instance = startRecognition({
       SpeechCtor: params.SpeechCtor,
       onFinalText: (addition) => {
-        params.onTranscriptChange(`${params.transcriptRef.current} ${addition}`.trim());
+        const { next, truncated } = appendBoundedTranscript(params.transcriptRef.current, addition);
+        params.transcriptRef.current = next;
+        params.onTranscriptChange(next);
+        if (truncated) {
+          params.setStatusMessage(
+            `Transcript reached the ${String(MAX_INPUT_TEXT_LENGTH)}-character limit; extra speech was truncated.`,
+          );
+        }
       },
       onError: () => {
         params.setIsListening(false);
@@ -194,7 +174,7 @@ export function VoiceInputControl(props: {
         maxLength={MAX_INPUT_TEXT_LENGTH}
         value={props.transcript}
         onChange={(e) => {
-          props.onTranscriptChange(e.target.value);
+          props.onTranscriptChange(e.target.value.slice(0, MAX_INPUT_TEXT_LENGTH));
         }}
         placeholder="Speak using Start Voice Dictation or type/paste a voice memo transcript here..."
         className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500"

@@ -2,9 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { convertFileToDraft } from '@/features/input-capture/attachment-utils';
+import {
+  convertFileToDraft,
+  mergeAttachmentDrafts,
+} from '@/features/input-capture/attachment-utils';
 import { EvidenceLedger } from '@/features/action-plan/EvidenceLedger';
 import { AttachmentDropzone } from '@/features/input-capture/AttachmentDropzone';
+import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/constants';
+import { appendBoundedTranscript } from '@/features/input-capture/voice-transcript';
 import { VoiceInputControl } from '@/features/input-capture/VoiceInputControl';
 
 interface MockSpeechResultEvent {
@@ -37,7 +42,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     const { rerender } = render(
       <AttachmentDropzone
         attachments={[]}
-        onAddAttachment={onAdd}
+        onAddAttachments={onAdd}
         onRemoveAttachment={onRemove}
         onError={onError}
       />,
@@ -47,10 +52,14 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     const validImg = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'bottle.png', {
       type: 'image/png',
     });
+    // Partial failure test runs after real user.upload checks so mock FileList never breaks userEvent.upload
     await user.upload(fileInput, validImg);
 
     await waitFor(() => {
-      expect(onAdd).toHaveBeenCalledTimes(1);
+      expect(onAdd).toHaveBeenCalledWith(
+        [expect.objectContaining({ fileName: 'bottle.png' })],
+        null,
+      );
     });
 
     rerender(
@@ -72,7 +81,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
             sizeBytes: 2048,
           },
         ]}
-        onAddAttachment={onAdd}
+        onAddAttachments={onAdd}
         onRemoveAttachment={onRemove}
         onError={onError}
       />,
@@ -82,15 +91,36 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     await user.click(screen.getByRole('button', { name: /Remove attachment bottle.png/i }));
     expect(onRemove).toHaveBeenCalledWith('att-1');
 
-    // Exceeding MAX_ATTACHMENTS_COUNT (3)
-    const threeMore = [
+    // Exceeding MAX_ATTACHMENT_COUNT (3)
+    const twoMore = [
       new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'a.png', { type: 'image/png' }),
       new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'b.png', { type: 'image/png' }),
     ];
-    await user.upload(fileInput, threeMore);
+    await user.upload(fileInput, twoMore);
     expect(onError).toHaveBeenCalledWith(expect.stringContaining('up to 3 files'));
 
-    // Empty selection and invalid MIME directly via change event
+    // Partial failure in simultaneous batch (after empty-list check): resets attachments=0 and tests [valid, bad.exe]
+    rerender(
+      <AttachmentDropzone
+        attachments={[]}
+        onAddAttachments={onAdd}
+        onRemoveAttachment={onRemove}
+        onError={onError}
+      />,
+    );
+    const validSecond = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'ok.png', {
+      type: 'image/png',
+    });
+    const invalidMixed = new File(['bad'], 'bad.exe', { type: 'application/x-msdownload' });
+    fireEvent.change(fileInput, { target: { files: [validSecond, invalidMixed] } });
+    await waitFor(() => {
+      expect(onAdd).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ fileName: 'ok.png' })],
+        expect.stringContaining('Unsupported file format'),
+      );
+    });
+
+    // Empty selection and all-invalid MIME batch directly via change event
     fireEvent.change(fileInput, { target: { files: [] } });
     const badMime = new File(['bad'], 'bad.exe', { type: 'application/x-msdownload' });
     fireEvent.change(fileInput, { target: { files: [badMime] } });
@@ -253,7 +283,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     render(
       <AttachmentDropzone
         attachments={[]}
-        onAddAttachment={vi.fn()}
+        onAddAttachments={vi.fn()}
         onRemoveAttachment={vi.fn()}
         onError={onError}
       />,
@@ -308,5 +338,137 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     unmount();
     expect(stopMock).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+
+  it('bounds rapid speech recognition and manual transcript edits without dropping prior words', async () => {
+    const user = userEvent.setup({ delay: null });
+    expect(appendBoundedTranscript('Patient took aspirin', 'and warfarin')).toEqual({
+      next: 'Patient took aspirin and warfarin',
+      truncated: false,
+    });
+    expect(appendBoundedTranscript('Existing ', '   ')).toEqual({
+      next: 'Existing ',
+      truncated: false,
+    });
+    expect(appendBoundedTranscript('A'.repeat(10), 'BCDE', 12)).toEqual({
+      next: 'A'.repeat(10) + ' B',
+      truncated: true,
+    });
+
+    const instance: MockRecShape = {
+      continuous: false,
+      interimResults: false,
+      lang: 'en-US',
+      onresult: null,
+      onerror: null,
+      onend: null,
+      start: vi.fn(),
+      stop: vi.fn(),
+    };
+    vi.stubGlobal('SpeechRecognition', function MockSpeech() {
+      return instance;
+    });
+
+    const initialNearLimit = 'a'.repeat(MAX_INPUT_TEXT_LENGTH - 12);
+    const onTranscript = vi.fn();
+    render(<VoiceInputControl transcript={initialNearLimit} onTranscriptChange={onTranscript} />);
+    await user.click(screen.getByRole('button', { name: /Start Voice Dictation/i }));
+
+    act(() => {
+      instance.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: true, 0: { transcript: 'word1' } }],
+      });
+      instance.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: true, 0: { transcript: 'overflowspeech' } }],
+      });
+    });
+
+    const secondCall = onTranscript.mock.calls[1]?.[0] as string | undefined;
+    expect(onTranscript).toHaveBeenCalledTimes(2);
+    expect(secondCall).toHaveLength(MAX_INPUT_TEXT_LENGTH);
+    expect(secondCall).toContain('word1');
+    expect(screen.getByText(/extra speech was truncated/i)).toBeInTheDocument();
+
+    const textarea = screen.getByLabelText(/Voice Dictation \/ Spoken Transcript/i);
+    fireEvent.change(textarea, { target: { value: 'z'.repeat(MAX_INPUT_TEXT_LENGTH + 25) } });
+    expect(onTranscript).toHaveBeenLastCalledWith('z'.repeat(MAX_INPUT_TEXT_LENGTH));
+    vi.unstubAllGlobals();
+  });
+
+  it('uses getRandomValues ID fallback when randomUUID is missing and disambiguates EvidenceLedger keys', async () => {
+    const cryptoMock = {
+      getRandomValues: vi.fn((buf: Uint8Array) => {
+        buf.fill(0xab);
+        return buf;
+      }),
+    };
+    vi.stubGlobal('crypto', cryptoMock);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fallback');
+
+    const draft = await convertFileToDraft(
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'id.png', { type: 'image/png' }),
+    );
+    expect(draft.id).toMatch(/^att-(ab)+$/);
+    vi.unstubAllGlobals();
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <EvidenceLedger
+        records={[
+          {
+            claimId: 'fda-warfarin',
+            claimValue: 'Warfarin',
+            sourceId: 'openfda-drug-label',
+            sourceName: 'OpenFDA',
+            sourceType: 'LIVE_PUBLIC_API',
+            retrievedAt: '2026-11-28T00:00:00.000Z',
+            verificationStatus: 'VERIFIED',
+            freshnessStatus: 'LIVE',
+            finding: 'Label check 1',
+            conflicts: [],
+            missingEvidence: [],
+          },
+          {
+            claimId: 'fda-warfarin',
+            claimValue: 'Warfarin',
+            sourceId: 'openfda-drug-label',
+            sourceName: 'OpenFDA',
+            sourceType: 'LIVE_PUBLIC_API',
+            retrievedAt: '2026-11-28T00:00:00.000Z',
+            verificationStatus: 'VERIFIED',
+            freshnessStatus: 'LIVE',
+            finding: 'Label check 2',
+            conflicts: [],
+            missingEvidence: [],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Label check 1')).toBeInTheDocument();
+    expect(screen.getByText('Label check 2')).toBeInTheDocument();
+    const keyErrors = errorSpy.mock.calls.filter((args) => String(args[0]).includes('same key'));
+    expect(keyErrors).toHaveLength(0);
+    errorSpy.mockRestore();
+
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const makeDraft = (id: string) => ({
+      id,
+      fileName: `${id}.png`,
+      mimeType: 'image/png' as const,
+      base64Data: 'iVBORw==',
+      sizeBytes: 64,
+      previewUrl: `blob:${id}`,
+    });
+    const merged = mergeAttachmentDrafts(
+      [makeDraft('a'), makeDraft('b')],
+      [makeDraft('b'), makeDraft('c'), makeDraft('d')],
+    );
+    expect(merged.next.map((item) => item.id)).toEqual(['a', 'b', 'c']);
+    expect(merged.error).toContain('up to 3 files');
+    expect(revokeSpy).toHaveBeenCalledWith('blob:b');
+    expect(revokeSpy).toHaveBeenCalledWith('blob:d');
+    revokeSpy.mockRestore();
   });
 });

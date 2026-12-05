@@ -25,6 +25,11 @@ export interface TriageInputFormProps {
   readonly isLoading: boolean;
   readonly clientError: string | null;
   readonly onChange: (next: TriageFormValues) => void;
+  readonly onAddAttachments: (
+    drafts: readonly ClientAttachmentDraft[],
+    batchError: string | null,
+  ) => void;
+  readonly onRemoveAttachment: (id: string) => void;
   readonly onClientError: (message: string | null) => void;
   readonly onApplyScenario: (scenario: DemoScenario) => void;
   readonly onSubmit: () => void;
@@ -46,33 +51,19 @@ function IntakeHeader() {
   );
 }
 
-function removeAttachmentById(values: TriageFormValues, id: string): TriageFormValues {
-  const target = values.attachments.find((item) => item.id === id);
-  if (target?.previewUrl) {
-    URL.revokeObjectURL(target.previewUrl);
-  }
-  return { ...values, attachments: values.attachments.filter((item) => item.id !== id) };
-}
-
-function appendAttachmentDrafts(
-  values: TriageFormValues,
-  drafts: readonly ClientAttachmentDraft[],
-): TriageFormValues {
-  return { ...values, attachments: [...values.attachments, ...drafts] };
-}
-
 function hasAnyInputValue(values: TriageFormValues): boolean {
   return Boolean(
     values.rawText.trim() || values.voiceTranscript.trim() || values.attachments.length,
   );
 }
 
-function TriageFormFields(props: {
-  readonly values: TriageFormValues;
-  readonly onChange: (next: TriageFormValues) => void;
-  readonly onClientError: (message: string | null) => void;
-}) {
-  const updateText = (key: 'rawText' | 'voiceTranscript', val: string) => {
+function TriageFormFields(
+  props: Pick<
+    TriageInputFormProps,
+    'values' | 'onChange' | 'onAddAttachments' | 'onRemoveAttachment' | 'onClientError'
+  >,
+) {
+  const updateField = (key: 'rawText' | 'voiceTranscript' | 'locationHint', val: string) => {
     props.onClientError(null);
     props.onChange({ ...props.values, [key]: val, isSyntheticDemo: false });
   };
@@ -81,30 +72,25 @@ function TriageFormFields(props: {
       <NarrativeTextField
         rawText={props.values.rawText}
         onChangeText={(v) => {
-          updateText('rawText', v);
+          updateField('rawText', v);
         }}
       />
       <VoiceInputControl
         transcript={props.values.voiceTranscript}
         onTranscriptChange={(v) => {
-          updateText('voiceTranscript', v);
+          updateField('voiceTranscript', v);
         }}
       />
       <LocationHintField
         locationHint={props.values.locationHint}
-        onChangeLocation={(locationHint) => {
-          props.onChange({ ...props.values, locationHint });
+        onChangeLocation={(v) => {
+          updateField('locationHint', v);
         }}
       />
       <AttachmentDropzone
         attachments={props.values.attachments}
-        onAddAttachments={(drafts) => {
-          props.onClientError(null);
-          props.onChange(appendAttachmentDrafts(props.values, drafts));
-        }}
-        onRemoveAttachment={(id) => {
-          props.onChange(removeAttachmentById(props.values, id));
-        }}
+        onAddAttachments={props.onAddAttachments}
+        onRemoveAttachment={props.onRemoveAttachment}
         onError={props.onClientError}
       />
     </>
@@ -123,6 +109,8 @@ function TriageFormBody(props: TriageInputFormProps) {
       <TriageFormFields
         values={props.values}
         onChange={props.onChange}
+        onAddAttachments={props.onAddAttachments}
+        onRemoveAttachment={props.onRemoveAttachment}
         onClientError={props.onClientError}
       />
       {props.clientError && (

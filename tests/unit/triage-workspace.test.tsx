@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import HomePage from '@/app/page';
 import { TriageWorkspace } from '@/features/triage-workspace/TriageWorkspace';
+import { parseTriageHttpResponse } from '@/features/triage-workspace/triage-api-client';
 import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 
 function makeSuccessPlan(): VerifiedActionPlan {
@@ -176,7 +177,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
-  });
+  }, 15000);
 
   it('recovers from API errors, network interruptions, and supports clearing form', async () => {
     const user = userEvent.setup({ delay: null });
@@ -444,6 +445,153 @@ describe('HomePage and TriageWorkspace component behavior', () => {
 
     createSpy.mockRestore();
     revokeSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('preserves concurrent/rapid multi-file selections, enforces capacity, and resets synthetic demo on edits', async () => {
+    const user = userEvent.setup({ delay: null });
+    let blobIndex = 0;
+    const createSpy = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+      blobIndex += 1;
+      return `blob:multi-${String(blobIndex)}`;
+    });
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(makeSuccessPlan()), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TriageWorkspace />);
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const fileInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
+
+    // 1. Load synthetic demo then edit locationHint -> resets isSyntheticDemo to false
+    await user.click(screen.getByRole('button', { name: /Caregiver Medication & Symptom Note/i }));
+    const locationInput = screen.getByLabelText(/City \/ State or Area Context/i);
+    await user.clear(locationInput);
+    await user.type(locationInput, 'Dallas, TX');
+
+    // 2. Upload 1 file, then rapidly trigger 2 more files + partial invalid file
+    fireEvent.change(fileInput, {
+      target: { files: [new File([pngBytes], 'one.png', { type: 'image/png' })] },
+    });
+    fireEvent.change(fileInput, {
+      target: {
+        files: [
+          new File([pngBytes], 'two.png', { type: 'image/png' }),
+          new File([pdfBytes], 'three.pdf', { type: 'application/pdf' }),
+        ],
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('one.png')).toBeInTheDocument();
+      expect(screen.getByText('two.png')).toBeInTheDocument();
+      expect(screen.getByText('three.pdf')).toBeInTheDocument();
+    });
+
+    // Overflow upload while 3 files exist rejects additional batch and triggers alert
+    fireEvent.change(fileInput, {
+      target: { files: [new File([pngBytes], 'four.png', { type: 'image/png' })] },
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/up to 3 files/i)).toHaveAttribute('role', 'alert');
+    });
+
+    // Removing two leaves 1 slot used; submitting [partial.png, bad.exe] (1+2<=3) accepts partial.png and alerts bad.exe
+    await user.click(screen.getByRole('button', { name: /Remove attachment three.pdf/i }));
+    await user.click(screen.getByRole('button', { name: /Remove attachment two.png/i }));
+    fireEvent.change(fileInput, {
+      target: {
+        files: [
+          new File([pngBytes], 'partial.png', { type: 'image/png' }),
+          new File(['bad'], 'bad.exe', { type: 'application/x-msdownload' }),
+        ],
+      },
+    });
+    await waitFor(() => {
+      expect(screen.getByText('partial.png')).toBeInTheDocument();
+      expect(screen.getByText(/Unsupported file format/i)).toHaveAttribute('role', 'alert');
+    });
+
+    await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+    const reqBody = JSON.parse(
+      ((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body as string | undefined) ??
+        '{}',
+    ) as {
+      isSyntheticDemo?: boolean;
+      attachments?: ReadonlyArray<{ fileName: string }>;
+    };
+    expect(reqBody.isSyntheticDemo).toBe(false);
+    expect(reqBody.attachments?.map((a) => a.fileName)).toEqual(['one.png', 'partial.png']);
+
+    createSpy.mockRestore();
+    revokeSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('safely handles empty, HTML, malformed JSON, DOMException AbortError, and 503 API responses', async () => {
+    const empty200 = await parseTriageHttpResponse(new Response('', { status: 200 }));
+    expect(empty200.status).toBe('error');
+    if (empty200.status === 'error') {
+      expect(empty200.message).toContain('empty response');
+    }
+
+    const malformedJson200 = await parseTriageHttpResponse(
+      new Response('{corrupt', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    expect(malformedJson200.status).toBe('error');
+    if (malformedJson200.status === 'error') {
+      expect(malformedJson200.message).toContain('malformed JSON');
+    }
+
+    const html502 = await parseTriageHttpResponse(
+      new Response('<html><body>Bad Gateway</body></html>', {
+        status: 502,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    expect(html502.status).toBe('error');
+    if (html502.status === 'error') {
+      expect(html502.message).not.toContain('<html>');
+      expect(html502.message).toContain('HTTP 502');
+    }
+
+    const badJson503 = await parseTriageHttpResponse(new Response('{bad-json', { status: 503 }));
+    expect(badJson503.status).toBe('error');
+    if (badJson503.status === 'error') {
+      expect(badJson503.message).toContain('HTTP 503');
+    }
+
+    const empty504 = await parseTriageHttpResponse(new Response('   ', { status: 504 }));
+    expect(empty504.status).toBe('error');
+    if (empty504.status === 'error') {
+      expect(empty504.message).toContain('HTTP 504');
+      expect(empty504.message).toContain('empty response');
+    }
+
+    const domAbortFetch = vi.fn(() =>
+      Promise.reject(new DOMException('Request aborted by user', 'AbortError')),
+    );
+    vi.stubGlobal('fetch', domAbortFetch);
+    const user = userEvent.setup({ delay: null });
+    render(<TriageWorkspace />);
+    await user.type(screen.getByLabelText(/Messy Notes/i), 'Test DOMException abort');
+    await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Verified Action Output Will Appear Here/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

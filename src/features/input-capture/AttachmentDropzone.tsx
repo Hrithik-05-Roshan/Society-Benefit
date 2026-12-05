@@ -2,7 +2,11 @@
 
 import { FileText, Paperclip, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
-import { MAX_ATTACHMENT_MB, MAX_ATTACHMENTS_COUNT } from '@/shared/validation/file-signature';
+import {
+  ATTACHMENT_ACCEPT_ATTRIBUTE,
+  MAX_ATTACHMENT_COUNT,
+  MAX_ATTACHMENT_MB,
+} from '@/shared/validation/constants';
 import { convertFileToDraft, type ClientAttachmentDraft } from './attachment-utils';
 
 function AttachmentListItem(props: {
@@ -44,47 +48,54 @@ function AttachmentListItem(props: {
   );
 }
 
-async function convertFilesToDrafts(
-  files: readonly File[],
-  onError: (msg: string) => void,
-): Promise<ClientAttachmentDraft[]> {
+async function convertFilesToDrafts(files: readonly File[]): Promise<{
+  readonly drafts: ClientAttachmentDraft[];
+  readonly error: string | null;
+}> {
+  const settled = await Promise.allSettled(files.map((file) => convertFileToDraft(file)));
   const drafts: ClientAttachmentDraft[] = [];
-  for (const file of files) {
-    try {
-      drafts.push(await convertFileToDraft(file));
-    } catch (err) {
-      onError(err instanceof Error ? err.message : 'Unable to attach file.');
+  const errors: string[] = [];
+
+  for (const result of settled) {
+    if (result.status === 'fulfilled') {
+      drafts.push(result.value);
+    } else {
+      const reason: unknown = result.reason;
+      errors.push(reason instanceof Error ? reason.message : 'Unable to attach file.');
     }
   }
-  return drafts;
+
+  return {
+    drafts,
+    error: errors.length > 0 ? errors.join(' ') : null,
+  };
 }
 
 async function processSelectedFiles(params: {
   readonly files: FileList | null;
   readonly existingCount: number;
-  readonly onAdd?: ((draft: ClientAttachmentDraft) => void) | undefined;
-  readonly onAddBatch?: ((drafts: readonly ClientAttachmentDraft[]) => void) | undefined;
-  readonly onError: (msg: string) => void;
+  readonly onAddBatch: (
+    drafts: readonly ClientAttachmentDraft[],
+    batchError: string | null,
+  ) => void;
+  readonly onError: (msg: string | null) => void;
 }): Promise<void> {
   if (!params.files || params.files.length === 0) {
     return;
   }
-  if (params.existingCount + params.files.length > MAX_ATTACHMENTS_COUNT) {
+  if (params.existingCount + params.files.length > MAX_ATTACHMENT_COUNT) {
     params.onError(
-      `You can attach up to ${String(MAX_ATTACHMENTS_COUNT)} files per triage request.`,
+      `You can attach up to ${String(MAX_ATTACHMENT_COUNT)} files per triage request.`,
     );
     return;
   }
-  const drafts = await convertFilesToDrafts(Array.from(params.files), params.onError);
-  if (drafts.length === 0) {
+  const { drafts, error } = await convertFilesToDrafts(Array.from(params.files));
+  if (drafts.length > 0) {
+    params.onAddBatch(drafts, error);
     return;
   }
-  if (params.onAddBatch) {
-    params.onAddBatch(drafts);
-    return;
-  }
-  for (const draft of drafts) {
-    params.onAdd?.(draft);
+  if (error) {
+    params.onError(error);
   }
 }
 
@@ -95,7 +106,7 @@ function AttachmentPickerHeader(props: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-sm font-semibold text-slate-900">
-        Photos, Documents, or Audio Clips (Optional, max {MAX_ATTACHMENTS_COUNT})
+        Photos, Documents, or Audio Clips (Optional, max {MAX_ATTACHMENT_COUNT})
       </span>
       <button
         type="button"
@@ -128,16 +139,18 @@ function AttachmentList(props: {
 
 export function AttachmentDropzone(props: {
   readonly attachments: readonly ClientAttachmentDraft[];
-  readonly onAddAttachment?: (draft: ClientAttachmentDraft) => void;
-  readonly onAddAttachments?: (drafts: readonly ClientAttachmentDraft[]) => void;
+  readonly onAddAttachments: (
+    drafts: readonly ClientAttachmentDraft[],
+    batchError: string | null,
+  ) => void;
   readonly onRemoveAttachment: (id: string) => void;
-  readonly onError: (message: string) => void;
+  readonly onError: (message: string | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   return (
     <div className="space-y-2">
       <AttachmentPickerHeader
-        disabled={props.attachments.length >= MAX_ATTACHMENTS_COUNT}
+        disabled={props.attachments.length >= MAX_ATTACHMENT_COUNT}
         onTrigger={() => inputRef.current?.click()}
       />
       <input
@@ -145,12 +158,11 @@ export function AttachmentDropzone(props: {
         type="file"
         multiple
         aria-label="Attach photo, PDF document, or audio clip"
-        accept=".png,.jpg,.jpeg,.webp,.pdf,.wav,.mp3,.ogg,.webm,image/png,image/jpeg,image/webp,application/pdf,audio/*"
+        accept={ATTACHMENT_ACCEPT_ATTRIBUTE}
         onChange={(e) => {
           void processSelectedFiles({
             files: e.target.files,
             existingCount: props.attachments.length,
-            onAdd: props.onAddAttachment,
             onAddBatch: props.onAddAttachments,
             onError: props.onError,
           }).then(() => {

@@ -3,21 +3,22 @@ import { loadServerConfig } from '@/shared/configuration/env';
 import { normalizeUnknownError } from '@/shared/errors/app-error';
 import { logEvent, redactSensitiveFields } from '@/shared/utilities/logger';
 import {
-  decodeAndVerifyAttachmentSignature,
-  MAX_ATTACHMENT_BYTES,
-  MAX_ATTACHMENTS_COUNT,
-} from '@/shared/validation/file-signature';
+  MAX_ATTACHMENT_BASE64_LENGTH,
+  MAX_ATTACHMENT_COUNT,
+  MAX_ATTACHMENT_FILENAME_LENGTH,
+  MAX_ATTACHMENT_ID_LENGTH,
+  MAX_ATTACHMENT_SIZE_BYTES,
+  MAX_CLARIFICATION_LENGTH,
+  MAX_INPUT_TEXT_LENGTH,
+  MAX_LOCATION_LENGTH,
+} from '@/shared/validation/constants';
+import { decodeAndVerifyAttachmentSignature } from '@/shared/validation/file-signature';
 import {
   detectPromptInjection,
   normalizeTriageInput,
   sanitizeText,
 } from '@/domain/services/normalize-input';
-import {
-  MAX_CLARIFICATIONS_LENGTH,
-  MAX_INPUT_TEXT_LENGTH,
-  MAX_LOCATION_LENGTH,
-  TriageRequestSchema,
-} from '@/shared/validation/triage-input-schema';
+import { TriageRequestSchema } from '@/shared/validation/triage-input-schema';
 
 describe('env configuration, logger redaction, and error normalization', () => {
   it('forces testFixtureMode to false in production even if APP_TEST_FIXTURE_MODE=true', () => {
@@ -143,7 +144,7 @@ describe('decodeAndVerifyAttachmentSignature across supported formats', () => {
     expect(decodeAndVerifyAttachmentSignature('A=B=', 'image/png').valid).toBe(false);
     expect(decodeAndVerifyAttachmentSignature('A', 'image/png').valid).toBe(false);
 
-    const oversized = Buffer.alloc(MAX_ATTACHMENT_BYTES + 1, 0xff);
+    const oversized = Buffer.alloc(MAX_ATTACHMENT_SIZE_BYTES + 1, 0xff);
     oversized[0] = 0xff;
     oversized[1] = 0xd8;
     oversized[2] = 0xff;
@@ -216,7 +217,7 @@ describe('normalizeTriageInput', () => {
       TriageRequestSchema.safeParse({
         rawText: 'a'.repeat(MAX_INPUT_TEXT_LENGTH),
         locationHint: 'L'.repeat(MAX_LOCATION_LENGTH),
-        clarifications: 'C'.repeat(MAX_CLARIFICATIONS_LENGTH),
+        clarifications: 'C'.repeat(MAX_CLARIFICATION_LENGTH),
         attachments: [makeAtt(1), makeAtt(2), makeAtt(3)],
       }).success,
     ).toBe(true);
@@ -233,16 +234,31 @@ describe('normalizeTriageInput', () => {
     expect(
       TriageRequestSchema.safeParse({
         rawText: 'ok',
-        clarifications: 'C'.repeat(MAX_CLARIFICATIONS_LENGTH + 1),
+        clarifications: 'C'.repeat(MAX_CLARIFICATION_LENGTH + 1),
       }).success,
     ).toBe(false);
     expect(
       TriageRequestSchema.safeParse({
-        attachments: Array.from({ length: MAX_ATTACHMENTS_COUNT + 1 }, (_, i) => makeAtt(i)),
+        attachments: Array.from({ length: MAX_ATTACHMENT_COUNT + 1 }, (_, i) => makeAtt(i)),
+      }).success,
+    ).toBe(false);
+    expect(
+      TriageRequestSchema.safeParse({
+        attachments: [{ ...makeAtt(1), id: 'x'.repeat(MAX_ATTACHMENT_ID_LENGTH + 1) }],
+      }).success,
+    ).toBe(false);
+    expect(
+      TriageRequestSchema.safeParse({
+        attachments: [{ ...makeAtt(1), fileName: 'f'.repeat(MAX_ATTACHMENT_FILENAME_LENGTH + 1) }],
+      }).success,
+    ).toBe(false);
+    expect(
+      TriageRequestSchema.safeParse({
+        attachments: [{ ...makeAtt(1), base64Data: 'A'.repeat(MAX_ATTACHMENT_BASE64_LENGTH + 1) }],
       }).success,
     ).toBe(false);
 
-    const exactMaxJpg = Buffer.alloc(MAX_ATTACHMENT_BYTES, 0x00);
+    const exactMaxJpg = Buffer.alloc(MAX_ATTACHMENT_SIZE_BYTES, 0x00);
     exactMaxJpg[0] = 0xff;
     exactMaxJpg[1] = 0xd8;
     exactMaxJpg[2] = 0xff;

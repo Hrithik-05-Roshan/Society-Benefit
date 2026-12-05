@@ -542,6 +542,7 @@ function buildFullSafetyPlan() {
     modelUsed: 'gemini-4-hydrogen',
     isTestFixtureResponse: true,
     latencyMs: { total: 50, extraction: 30, verification: 20 },
+    nowIso: '2026-11-28T00:00:00.000Z',
   });
   return { plan, riskAssessment };
 }
@@ -737,6 +738,7 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
       modelUsed: 'gemini-4-hydrogen',
       isTestFixtureResponse: false,
       latencyMs: { total: 10, extraction: 5, verification: 5 },
+      nowIso: '2026-11-28T00:00:00.000Z',
     });
 
     expect(plan.immediateSafetyBanner).toBeUndefined();
@@ -747,5 +749,22 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
       priority: 1,
       authorization: 'SAFE_INFORMATIONAL',
     });
+  });
+
+  it('produces strictly deterministic plans when given identical inputs and explicit timestamp', () => {
+    const first = buildFullSafetyPlan();
+    const second = buildFullSafetyPlan();
+
+    expect(first.plan).toEqual(second.plan);
+    expect(first.plan.generatedAt).toBe('2026-11-28T00:00:00.000Z');
+  });
+
+  it('matches duplicate acetaminophen combinations case-insensitively without narrative lowercasing', () => {
+    const evidence = verifyMedicationCombinationRules(
+      ['Acetaminophen'],
+      'Patient took EXTRA STRENGTH TYLENOL earlier.',
+      '2026-11-28T00:00:00.000Z',
+    );
+    expect(evidence.some((e) => e.claimId === 'rule-med-apap')).toBe(true);
   });
 });

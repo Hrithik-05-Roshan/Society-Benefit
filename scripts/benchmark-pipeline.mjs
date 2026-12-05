@@ -84,6 +84,7 @@ for (let i = 0; i < ITERATIONS; i += 1) {
     modelUsed: 'benchmark-deterministic',
     isTestFixtureResponse: true,
     latencyMs: { total: 1, extraction: 0, verification: 1 },
+    nowIso,
   });
 }
 

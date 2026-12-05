@@ -338,4 +338,87 @@ describe('external data source verifiers', () => {
     expect(withSignal).toHaveLength(2);
     vi.unstubAllGlobals();
   });
+
+  it('produces dosage-distinct claimIds and safely rejects malformed upstream JSON payloads', async () => {
+    const fdaMock: typeof fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          results: [{ boxed_warning: ['WARNING: Dose dependent bleeding risk.'] }],
+        }),
+        { status: 200 },
+      ),
+    );
+    const dose5 = await verifyMedicationWithOpenFda({
+      drugName: 'Warfarin 5mg',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: fdaMock,
+    });
+    const dose10 = await verifyMedicationWithOpenFda({
+      drugName: 'Warfarin 10mg',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: fdaMock,
+    });
+    expect(dose5.claimId).toBe('fda-warfarin-5mg');
+    expect(dose10.claimId).toBe('fda-warfarin-10mg');
+    expect(dose5.claimId).not.toBe(dose10.claimId);
+
+    const malformedFda = await verifyMedicationWithOpenFda({
+      drugName: 'Warfarin',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ results: 'corrupt' }), { status: 200 })),
+    });
+    expect(malformedFda.sourceType).toBe('UNAVAILABLE_FALLBACK');
+    expect(malformedFda.verificationStatus).toBe('UNVERIFIED');
+
+    const malformedGeo = await verifyLocationWeather({
+      location: 'Austin, TX',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ results: [{ latitude: 'bad' }] }), { status: 200 }),
+        ),
+    });
+    expect(malformedGeo.sourceType).toBe('UNAVAILABLE_FALLBACK');
+    expect(malformedGeo.verificationStatus).toBe('UNVERIFIED');
+
+    const malformedWeatherPayloadFetch = vi.fn((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('geocoding-api')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              results: [{ name: 'Dallas', country_code: 'US', latitude: 32.77, longitude: -96.79 }],
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes('api.open-meteo.com/v1/forecast')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ current: { temperature_2m: 'NaN' } }), { status: 200 }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ features: 'corrupt-nws' }), { status: 200 }),
+      );
+    }) as unknown as typeof fetch;
+
+    const degradedWeather = await verifyLocationWeather({
+      location: 'Dallas, TX',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: malformedWeatherPayloadFetch,
+    });
+    expect(degradedWeather.claimId).toBe('wx-dallas-tx');
+    expect(degradedWeather.verificationStatus).toBe('VERIFIED');
+    expect(degradedWeather.finding).toContain('Verified coordinates for Dallas.');
+    expect(degradedWeather.finding).toContain('No active NWS alerts returned');
+  });
 });

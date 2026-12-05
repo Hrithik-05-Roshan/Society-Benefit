@@ -1,29 +1,12 @@
 import type { EvidenceRecord } from '@/shared/validation/triage-plan-schema';
-
-interface GeocodedPlace {
-  readonly name: string;
-  readonly country_code?: string;
-  readonly latitude: number;
-  readonly longitude: number;
-}
-
-interface GeocodingResponse {
-  readonly results?: readonly GeocodedPlace[];
-}
-
-interface NwsAlertsResponse {
-  readonly features?: ReadonlyArray<{
-    readonly properties?: { readonly event?: string; readonly headline?: string };
-  }>;
-}
-
-interface OpenMeteoForecastResponse {
-  readonly current?: {
-    readonly temperature_2m?: number;
-    readonly precipitation?: number;
-    readonly wind_speed_10m?: number;
-  };
-}
+import { createCombinedSignal, fetchValidatedJson } from './http-json';
+import {
+  GeocodingResponseSchema,
+  NwsAlertsResponseSchema,
+  OpenMeteoForecastResponseSchema,
+  type GeocodedPlace,
+  type OpenMeteoForecastResponse,
+} from './weather-schemas';
 
 function sanitizeLocation(location: string): string {
   return location
@@ -68,21 +51,41 @@ async function fetchNwsAlerts(
   fetcher: typeof fetch,
 ): Promise<string[]> {
   const url = `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const res = await fetcher(url, {
+  const outcome = await fetchValidatedJson({
+    url,
     headers: {
       Accept: 'application/geo+json',
       'User-Agent': 'CivicBridge/1.0 (civic-triage-verification)',
     },
     signal,
+    fetcher,
+    schema: NwsAlertsResponseSchema,
   });
-  if (!res.ok) {
+  if (!outcome.ok) {
     return [];
   }
-  const data = (await res.json()) as NwsAlertsResponse;
-  return (data.features ?? [])
+  return (outcome.data.features ?? [])
     .map((f) => f.properties?.headline ?? f.properties?.event)
     .filter((h): h is string => Boolean(h))
     .slice(0, 3);
+}
+
+async function safeFetchForecast(
+  url: string,
+  signal: AbortSignal,
+  fetcher: typeof fetch,
+): Promise<OpenMeteoForecastResponse> {
+  try {
+    const outcome = await fetchValidatedJson({
+      url,
+      signal,
+      fetcher,
+      schema: OpenMeteoForecastResponseSchema,
+    });
+    return outcome.ok ? outcome.data : {};
+  } catch {
+    return {};
+  }
 }
 
 async function fetchConditionsSummary(
@@ -91,19 +94,16 @@ async function fetchConditionsSummary(
   fetcher: typeof fetch,
 ): Promise<string> {
   const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${String(place.latitude)}&longitude=${String(place.longitude)}&current=temperature_2m,precipitation,wind_speed_10m`;
-  const [forecastRes, nwsAlerts] = await Promise.all([
-    fetcher(weatherUrl, { signal }),
+  const [forecastData, nwsAlerts] = await Promise.all([
+    safeFetchForecast(weatherUrl, signal, fetcher),
     place.country_code === 'US'
       ? fetchNwsAlerts(place.latitude, place.longitude, signal, fetcher).catch(() => [])
       : Promise.resolve([]),
   ]);
 
-  const forecastData = forecastRes.ok
-    ? ((await forecastRes.json()) as OpenMeteoForecastResponse)
-    : {};
   const temp = forecastData.current?.temperature_2m;
   const conditions =
-    temp !== undefined
+    temp !== undefined && temp !== null
       ? `Current conditions near ${place.name}: ${String(temp)}°C, wind ${String(forecastData.current?.wind_speed_10m ?? 0)} km/h, precip ${String(forecastData.current?.precipitation ?? 0)} mm.`
       : `Verified coordinates for ${place.name}.`;
   const alerts =
@@ -121,16 +121,20 @@ async function lookupWeatherRecord(
   fetcher: typeof fetch,
 ): Promise<EvidenceRecord> {
   const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanLocation)}&count=1&format=json`;
-  const geoRes = await fetcher(geoUrl, { signal });
-  if (!geoRes.ok) {
-    return buildWeatherFallback(
-      cleanLocation,
-      nowIso,
-      `Geocoding failed with status ${String(geoRes.status)}.`,
-    );
+  const outcome = await fetchValidatedJson({
+    url: geoUrl,
+    signal,
+    fetcher,
+    schema: GeocodingResponseSchema,
+  });
+  if (!outcome.ok) {
+    const msg =
+      outcome.kind === 'http'
+        ? `Geocoding failed with status ${String(outcome.status)}.`
+        : `Geocoding returned an unexpected payload structure for "${cleanLocation}".`;
+    return buildWeatherFallback(cleanLocation, nowIso, msg);
   }
-  const geoData = (await geoRes.json()) as GeocodingResponse;
-  const place = geoData.results?.[0];
+  const place = outcome.data.results?.[0];
   if (!place) {
     return buildWeatherFallback(
       cleanLocation,
@@ -140,7 +144,7 @@ async function lookupWeatherRecord(
   }
   const finding = await fetchConditionsSummary(place, signal, fetcher);
   return {
-    claimId: `wx-${toWeatherSlug(cleanLocation)}`,
+    claimId: `wx-${toWeatherSlug(originalLocation)}`,
     claimValue: originalLocation,
     sourceId: 'nws-open-meteo',
     sourceName: 'NWS Alerts & Open-Meteo Weather',
@@ -171,17 +175,14 @@ export async function verifyLocationWeather(params: {
     );
   }
 
-  const fetcher = params.fetchFn ?? fetch;
-  const timeoutSignal = AbortSignal.timeout(params.timeoutMs);
-  const signal = params.signal ? AbortSignal.any([params.signal, timeoutSignal]) : timeoutSignal;
-
+  const signal = createCombinedSignal(params.timeoutMs, params.signal);
   try {
     return await lookupWeatherRecord(
       cleanLocation,
       params.location,
       params.nowIso,
       signal,
-      fetcher,
+      params.fetchFn ?? fetch,
     );
   } catch {
     return buildWeatherFallback(

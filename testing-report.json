@@ -8,8 +8,8 @@
     "executedVitestSuites": 8,
     "executedPlaywrightSpecFiles": 2,
     "optInSmokeSuitesNotRun": 1,
-    "totalTestCasesExecuted": 57,
-    "passedTests": 57,
+    "totalTestCasesExecuted": 64,
+    "passedTests": 64,
     "failedTests": 0,
     "skippedTestsInExecutedSuites": 0,
     "testPassPercentage": 100
@@ -17,18 +17,18 @@
   "vitestSuite": {
     "status": "PASS",
     "testFilesPassed": 8,
-    "totalTestCases": 49,
-    "passedTests": 49,
+    "totalTestCases": 56,
+    "passedTests": 56,
     "failedTests": 0,
     "skippedTests": 0,
-    "durationSeconds": 33.74,
+    "durationSeconds": 53.47,
     "coverage": {
       "provider": "v8",
       "excluded": ["src/app/layout.tsx"],
-      "statementCoveragePercent": 99.46,
-      "branchCoveragePercent": 95.34,
+      "statementCoveragePercent": 99.42,
+      "branchCoveragePercent": 95.09,
       "functionCoveragePercent": 100,
-      "lineCoveragePercent": 99.44,
+      "lineCoveragePercent": 99.4,
       "enforcedThresholdsPercent": {
         "statements": 99,
         "branches": 94,
@@ -39,7 +39,7 @@
   },
   "unitTestCoverage": {
     "testFiles": 5,
-    "testCasesPassed": 38,
+    "testCasesPassed": 44,
     "domainPoliciesPercent": {
       "statements": 100,
       "branches": 100,
@@ -61,7 +61,7 @@
   },
   "contractAndIntegrationResults": {
     "contractTestFiles": 2,
-    "contractTestCasesPassed": 6,
+    "contractTestCasesPassed": 7,
     "integrationTestFiles": 1,
     "integrationTestCasesPassed": 5,
     "apiRouteCoveragePercent": {
@@ -86,7 +86,7 @@
     "passedTests": 8,
     "failedTests": 0,
     "skippedTests": 0,
-    "durationSeconds": 51.6,
+    "durationSeconds": 38.7,
     "axeWcag22AaViolations": 0
   },
   "edgeCaseCoverageAssessment": {
@@ -94,13 +94,15 @@
     "coveredScenarios": [
       "Empty inputs, null request body stream, and whitespace-only clarification submission no-op",
       "Unicode NFC normalization, control character stripping, and prompt-injection flagging",
-      "Exact Zod and magic-byte boundaries (12000/12001 text, 120/121 location, 2000/2001 clarify, 3/4 attachments, 4 MB exact vs +1 byte)",
-      "FileReader read errors, non-Error throw fallbacks, long (>50 char) filenames with unique UUID IDs",
+      "Exact Zod and magic-byte boundaries (12000/12001 text, 120/121 location, 2000/2001 clarify, 3/4 attachments, 4 MB exact vs +1 byte, ID/filename/base64 limits)",
+      "FileReader read errors, crypto.getRandomValues fallback IDs, duplicate IDs, capacity overflow blob: URL revocation",
+      "Concurrent/rapid multi-file attachment batching preserving deterministic ordering and partial-failure feedback",
+      "Synthetic demo flag reset on locationHint edit, attachment add, and attachment removal",
+      "Bounded speech transcript append preserving manual text and announcing MAX_INPUT_TEXT_LENGTH truncation",
       "Spoofed PNG headers, unsupported MIME types, negative Content-Length, >18 MB streaming DoS payload",
       "CORS pre-key 403 priority, same-host HTTPS origin, rate-limit 429 + Retry-After, 503 missing key fallback",
-      "Concurrent stale-abort promise race guard and atomic multi-file attachment batch selection",
-      "Web Speech API + webkitSpeechRecognition fallback, interim result filtering, SSR snapshot, unmount cleanup",
-      "OpenFDA/Open-Meteo/NWS HTTP 500 & network throw graceful fallback to VERIFIED/UNAVAILABLE_FALLBACK"
+      "Defensive HTTP client parsing for empty 200/504, HTML 502, malformed JSON 200/503, and DOMException AbortError",
+      "OpenFDA/Open-Meteo/NWS HTTP 500, malformed JSON schema rejection, dosage-unique claimIds, and graceful fallback"
     ]
   },
   "regressionTestingStatus": {
@@ -116,23 +118,23 @@
     "tool": "StrykerJS",
     "status": "PASS",
     "breakThresholdPercent": 85,
-    "totalMutationScorePercent": 99.47,
-    "coveredMutationScorePercent": 99.47,
-    "killed": 374,
-    "survived": 2,
+    "totalMutationScorePercent": 99.73,
+    "coveredMutationScorePercent": 99.73,
+    "killed": 373,
+    "survived": 1,
     "noCoverage": 0,
     "timeout": 0,
     "perFileScorePercent": {
       "action-policy.ts": 100,
       "emergency-prescreen.ts": 100,
       "risk-assessment.ts": 100,
-      "clinical-hazard-rules.ts": 98.55
+      "clinical-hazard-rules.ts": 99.27
     }
   },
   "knownTestingLimitations": [
     "Opt-in live Gemini smoke test (tests/contract/live-gemini.smoke.test.ts) was not run without RUN_LIVE_GEMINI_SMOKE=true and GEMINI_API_KEY.",
     "Physical screen-reader testing (NVDA/JAWS/VoiceOver) is outside automated CI Playwright axe-core coverage.",
-    "Defensive SSR/empty-focus guards (VoiceInputControl.tsx:35/164-165, ActionConfirmDialog.tsx:34, TriageWorkspace.tsx:34) remain unexecuted under normal DOM component rendering."
+    "Defensive SSR/empty-focus guards (VoiceInputControl.tsx:19,144-145, ActionConfirmDialog.tsx:34, triage-api-client.ts:123) remain unexecuted under normal DOM component rendering."
   ],
   "verificationCommands": [
     "npm run verify",

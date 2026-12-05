@@ -1,4 +1,4 @@
-import type { SupportedMimeType } from '@/shared/validation/file-signature';
+import type { SupportedMimeType } from '@/shared/validation/constants';
 import type { InputSourceModality, TriageRequest } from '@/shared/validation/triage-input-schema';
 import type {
   NormalizedTriageInput,

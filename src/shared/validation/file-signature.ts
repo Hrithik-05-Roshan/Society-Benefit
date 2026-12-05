@@ -1,19 +1,4 @@
-export const SUPPORTED_MIME_TYPES = [
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'application/pdf',
-  'audio/wav',
-  'audio/mpeg',
-  'audio/ogg',
-  'audio/webm',
-] as const;
-
-export type SupportedMimeType = (typeof SUPPORTED_MIME_TYPES)[number];
-
-export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
-export const MAX_ATTACHMENT_MB = MAX_ATTACHMENT_BYTES / (1024 * 1024);
-export const MAX_ATTACHMENTS_COUNT = 3;
+import { MAX_ATTACHMENT_MB, MAX_ATTACHMENT_SIZE_BYTES, type SupportedMimeType } from './constants';
 
 function hasBytesAt(bytes: Uint8Array, offset: number, signature: readonly number[]): boolean {
   if (bytes.length < offset + signature.length) {
@@ -86,7 +71,7 @@ export function decodeAndVerifyAttachmentSignature(
 
   const buffer = Buffer.from(sanitized, 'base64');
   const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  if (bytes.byteLength > MAX_ATTACHMENT_BYTES) {
+  if (bytes.byteLength > MAX_ATTACHMENT_SIZE_BYTES) {
     return {
       valid: false,
       reason: `Attachment exceeds maximum size of ${String(MAX_ATTACHMENT_MB)} MB.`,

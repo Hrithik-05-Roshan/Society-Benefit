@@ -1,4 +1,4 @@
-import type { SupportedMimeType } from '@/shared/validation/file-signature';
+import type { SupportedMimeType } from '@/shared/validation/constants';
 import type { InputSourceModality } from '@/shared/validation/triage-input-schema';
 
 export interface VerifiedAttachment {

@@ -4,8 +4,8 @@
 
 ## 1. Repository Inventory & Scope
 
-- **Authored application source files (`src/`)**: `46` files total (`45` TypeScript/TSX modules scanned by ESLint/TypeScript/`scripts/check-complexity.mjs`, all `<= 200` meaningful lines, plus `src/app/globals.css`).
-- **Test files (`tests/`)**: `11` automated test files (`8` Vitest suites, `2` Playwright desktop/mobile E2E & accessibility specs, plus opt-in `live-gemini.smoke.test.ts`) + `tests/setup.ts`.
+- **Authored application source files (`src/`)**: `52` files total (`51` TypeScript/TSX modules scanned by ESLint/TypeScript/`scripts/check-complexity.mjs`, all `<= 200` meaningful lines, plus `src/app/globals.css`).
+- **Test files (`tests/`)**: `11` test files (`8` Vitest suites running `56` tests, `2` Playwright desktop/mobile E2E & accessibility specs running `8` checks, plus opt-in `live-gemini.smoke.test.ts`) + `tests/setup.ts` (`12` files under `tests/`).
 - **Complexity & Hygiene**: `0` ESLint errors/warnings (`max-lines-per-function: 45`, `complexity: 10`, `max-depth: 3`, React Compiler `react-hooks/*`), `0` AST cognitive-complexity violations (`<= 15`), `0` `TODO`/`FIXME`/`console.log` hits.
 
 ---

@@ -1,19 +1,25 @@
+import { z } from 'zod';
 import type { EvidenceRecord } from '@/shared/validation/triage-plan-schema';
+import { createCombinedSignal, fetchValidatedJson } from './http-json';
 
 const OPENFDA_BASE_URL = 'https://api.fda.gov/drug/label.json';
 
-interface OpenFdaLabelMatch {
-  readonly openfda?: {
-    readonly brand_name?: readonly string[];
-    readonly generic_name?: readonly string[];
-  };
-  readonly boxed_warning?: readonly string[];
-  readonly warnings?: readonly string[];
-}
+const OpenFdaLabelMatchSchema = z.object({
+  openfda: z
+    .object({
+      brand_name: z.array(z.string()).nullish(),
+      generic_name: z.array(z.string()).nullish(),
+    })
+    .nullish(),
+  boxed_warning: z.array(z.string()).nullish(),
+  warnings: z.array(z.string()).nullish(),
+});
 
-interface OpenFdaLabelResponse {
-  readonly results?: readonly OpenFdaLabelMatch[];
-}
+const OpenFdaLabelResponseSchema = z.object({
+  results: z.array(OpenFdaLabelMatchSchema).nullish(),
+});
+
+type OpenFdaLabelMatch = z.infer<typeof OpenFdaLabelMatchSchema>;
 
 function sanitizeDrugQuery(drugName: string): string {
   return drugName
@@ -24,16 +30,21 @@ function sanitizeDrugQuery(drugName: string): string {
     .slice(0, 60);
 }
 
-function toDrugSlug(cleanName: string): string {
-  const slug = cleanName
+function toDrugSlug(rawValue: string): string {
+  const slug = rawValue
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug || 'unknown';
 }
 
-function buildFallbackRecord(drugName: string, nowIso: string, reason: string): EvidenceRecord {
-  const slug = toDrugSlug(sanitizeDrugQuery(drugName));
+function buildFallbackRecord(
+  drugName: string,
+  nowIso: string,
+  reason: string,
+  claimSlug?: string,
+): EvidenceRecord {
+  const slug = claimSlug ?? toDrugSlug(sanitizeDrugQuery(drugName));
   return {
     claimId: `fda-${slug}`,
     claimValue: drugName,
@@ -65,6 +76,28 @@ function formatOpenFdaMatch(match: OpenFdaLabelMatch, cleanName: string): string
   return `Verified active FDA drug label record for ${generic}.`;
 }
 
+function buildVerifiedFdaRecord(params: {
+  readonly claimSlug: string;
+  readonly drugName: string;
+  readonly nowIso: string;
+  readonly finding: string;
+}): EvidenceRecord {
+  return {
+    claimId: `fda-${params.claimSlug}`,
+    claimValue: params.drugName,
+    sourceId: 'openfda-drug-label',
+    sourceName: 'OpenFDA Drug Labeling API',
+    sourceUrl: 'https://open.fda.gov/apis/drug/label/',
+    sourceType: 'LIVE_PUBLIC_API',
+    retrievedAt: params.nowIso,
+    verificationStatus: 'VERIFIED',
+    freshnessStatus: 'LIVE',
+    finding: params.finding,
+    conflicts: [],
+    missingEvidence: [],
+  };
+}
+
 async function fetchAndParseOpenFda(
   cleanName: string,
   drugName: string,
@@ -72,43 +105,38 @@ async function fetchAndParseOpenFda(
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<EvidenceRecord> {
+  const claimSlug = toDrugSlug(drugName);
   const encoded = encodeURIComponent(`"${cleanName}"`);
   const url = `${OPENFDA_BASE_URL}?search=openfda.brand_name:${encoded}+openfda.generic_name:${encoded}&limit=1`;
-  const response = await fetcher(url, {
-    method: 'GET',
+  const outcome = await fetchValidatedJson({
+    url,
     headers: { Accept: 'application/json' },
     signal,
+    fetcher,
+    schema: OpenFdaLabelResponseSchema,
   });
-  if (!response.ok) {
-    return buildFallbackRecord(
-      drugName,
-      nowIso,
-      `OpenFDA returned status ${String(response.status)} for "${cleanName}".`,
-    );
+  if (!outcome.ok) {
+    const msg =
+      outcome.kind === 'http'
+        ? `OpenFDA returned status ${String(outcome.status)} for "${cleanName}".`
+        : `OpenFDA returned an unexpected payload structure for "${cleanName}".`;
+    return buildFallbackRecord(drugName, nowIso, msg, claimSlug);
   }
-  const payload = (await response.json()) as OpenFdaLabelResponse;
-  const match = payload.results?.[0];
+  const match = outcome.data.results?.[0];
   if (!match) {
     return buildFallbackRecord(
       drugName,
       nowIso,
       `No matching OpenFDA label found for "${cleanName}".`,
+      claimSlug,
     );
   }
-  return {
-    claimId: `fda-${toDrugSlug(cleanName)}`,
-    claimValue: drugName,
-    sourceId: 'openfda-drug-label',
-    sourceName: 'OpenFDA Drug Labeling API',
-    sourceUrl: 'https://open.fda.gov/apis/drug/label/',
-    sourceType: 'LIVE_PUBLIC_API',
-    retrievedAt: nowIso,
-    verificationStatus: 'VERIFIED',
-    freshnessStatus: 'LIVE',
+  return buildVerifiedFdaRecord({
+    claimSlug,
+    drugName,
+    nowIso,
     finding: formatOpenFdaMatch(match, cleanName),
-    conflicts: [],
-    missingEvidence: [],
-  };
+  });
 }
 
 export async function verifyMedicationWithOpenFda(params: {
@@ -127,25 +155,21 @@ export async function verifyMedicationWithOpenFda(params: {
     );
   }
 
-  const timeoutSignal = AbortSignal.timeout(params.timeoutMs);
-  const combinedSignal = params.signal
-    ? AbortSignal.any([params.signal, timeoutSignal])
-    : timeoutSignal;
-  const fetcher = params.fetchFn ?? fetch;
-
+  const combinedSignal = createCombinedSignal(params.timeoutMs, params.signal);
   try {
     return await fetchAndParseOpenFda(
       cleanName,
       params.drugName,
       params.nowIso,
       combinedSignal,
-      fetcher,
+      params.fetchFn ?? fetch,
     );
   } catch {
     return buildFallbackRecord(
       params.drugName,
       params.nowIso,
       `Live OpenFDA lookup timed out or was unreachable for "${cleanName}".`,
+      toDrugSlug(params.drugName),
     );
   }
 }
