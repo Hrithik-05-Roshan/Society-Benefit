@@ -2,7 +2,7 @@
 
 import { FileText, Paperclip, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
-import { MAX_ATTACHMENTS_COUNT } from '@/shared/validation/file-signature';
+import { MAX_ATTACHMENT_MB, MAX_ATTACHMENTS_COUNT } from '@/shared/validation/file-signature';
 import { convertFileToDraft, type ClientAttachmentDraft } from './attachment-utils';
 
 function AttachmentListItem(props: {
@@ -44,10 +44,26 @@ function AttachmentListItem(props: {
   );
 }
 
+async function convertFilesToDrafts(
+  files: readonly File[],
+  onError: (msg: string) => void,
+): Promise<ClientAttachmentDraft[]> {
+  const drafts: ClientAttachmentDraft[] = [];
+  for (const file of files) {
+    try {
+      drafts.push(await convertFileToDraft(file));
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to attach file.');
+    }
+  }
+  return drafts;
+}
+
 async function processSelectedFiles(params: {
   readonly files: FileList | null;
   readonly existingCount: number;
-  readonly onAdd: (draft: ClientAttachmentDraft) => void;
+  readonly onAdd?: ((draft: ClientAttachmentDraft) => void) | undefined;
+  readonly onAddBatch?: ((drafts: readonly ClientAttachmentDraft[]) => void) | undefined;
   readonly onError: (msg: string) => void;
 }): Promise<void> {
   if (!params.files || params.files.length === 0) {
@@ -59,12 +75,16 @@ async function processSelectedFiles(params: {
     );
     return;
   }
-  for (const file of Array.from(params.files)) {
-    try {
-      params.onAdd(await convertFileToDraft(file));
-    } catch (err) {
-      params.onError(err instanceof Error ? err.message : 'Unable to attach file.');
-    }
+  const drafts = await convertFilesToDrafts(Array.from(params.files), params.onError);
+  if (drafts.length === 0) {
+    return;
+  }
+  if (params.onAddBatch) {
+    params.onAddBatch(drafts);
+    return;
+  }
+  for (const draft of drafts) {
+    params.onAdd?.(draft);
   }
 }
 
@@ -108,7 +128,8 @@ function AttachmentList(props: {
 
 export function AttachmentDropzone(props: {
   readonly attachments: readonly ClientAttachmentDraft[];
-  readonly onAddAttachment: (draft: ClientAttachmentDraft) => void;
+  readonly onAddAttachment?: (draft: ClientAttachmentDraft) => void;
+  readonly onAddAttachments?: (drafts: readonly ClientAttachmentDraft[]) => void;
   readonly onRemoveAttachment: (id: string) => void;
   readonly onError: (message: string) => void;
 }) {
@@ -130,6 +151,7 @@ export function AttachmentDropzone(props: {
             files: e.target.files,
             existingCount: props.attachments.length,
             onAdd: props.onAddAttachment,
+            onAddBatch: props.onAddAttachments,
             onError: props.onError,
           }).then(() => {
             if (inputRef.current) {
@@ -140,8 +162,8 @@ export function AttachmentDropzone(props: {
         className="sr-only"
       />
       <p className="text-xs text-slate-600">
-        Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to 4 MB each). Files are checked by
-        byte signature and are not persisted by default.
+        Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to {MAX_ATTACHMENT_MB} MB each).
+        Files are checked by byte signature and are not persisted by default.
       </p>
       <AttachmentList attachments={props.attachments} onRemove={props.onRemoveAttachment} />
     </div>

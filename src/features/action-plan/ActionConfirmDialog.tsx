@@ -43,21 +43,23 @@ function trapTabWithinDialog(event: KeyboardEvent, dialogEl: HTMLDivElement | nu
 }
 
 function useDialogKeyboard(
-  open: boolean,
   onClose: () => void,
   focusTarget: React.RefObject<HTMLButtonElement | null>,
   dialogRef: React.RefObject<HTMLDivElement | null>,
 ) {
+  const onCloseRef = useRef(onClose);
+
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     focusTarget.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       trapTabWithinDialog(event, dialogRef.current);
@@ -67,7 +69,7 @@ function useDialogKeyboard(
       window.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus();
     };
-  }, [open, onClose, focusTarget, dialogRef]);
+  }, [focusTarget, dialogRef]);
 }
 
 function DialogBodyAndActions(props: {
@@ -127,7 +129,7 @@ interface ActionConfirmDialogProps {
 function ActionConfirmDialogContent(props: Omit<ActionConfirmDialogProps, 'open'>) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  useDialogKeyboard(true, props.onClose, closeButtonRef, dialogRef);
+  useDialogKeyboard(props.onClose, closeButtonRef, dialogRef);
 
   return (
     <div

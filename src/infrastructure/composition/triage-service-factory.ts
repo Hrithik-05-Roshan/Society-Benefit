@@ -17,7 +17,7 @@ export interface TriageRuntimeServices {
 let cachedRateLimiter:
   { readonly key: string; readonly limiter: SlidingWindowRateLimiter } | undefined;
 
-function getRateLimiter(config: ServerConfig): SlidingWindowRateLimiter {
+export function getRateLimiter(config: ServerConfig): SlidingWindowRateLimiter {
   const key = `${String(config.rateLimitMaxRequests)}:${String(config.rateLimitWindowMs)}`;
   if (cachedRateLimiter?.key !== key) {
     cachedRateLimiter = {
@@ -30,8 +30,9 @@ function getRateLimiter(config: ServerConfig): SlidingWindowRateLimiter {
 
 export function createTriageRuntimeServices(
   env: NodeJS.ProcessEnv = process.env,
+  preloadedConfig?: ServerConfig,
 ): TriageRuntimeServices {
-  const config = loadServerConfig(env);
+  const config = preloadedConfig ?? loadServerConfig(env);
 
   let extractor: TriageExtractorPort;
   if (config.testFixtureMode) {

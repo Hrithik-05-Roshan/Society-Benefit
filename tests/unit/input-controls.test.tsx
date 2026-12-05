@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { convertFileToDraft } from '@/features/input-capture/attachment-utils';
 import { EvidenceLedger } from '@/features/action-plan/EvidenceLedger';
@@ -103,6 +104,16 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     await expect(
       convertFileToDraft(new File([], 'empty.png', { type: 'image/png' })),
     ).rejects.toThrow(/between 1 byte and 4 MB/i);
+
+    const longName = `${'very-long-caregiver-medication-photo-filename-'.repeat(2)}v1.png`;
+    const firstDraft = await convertFileToDraft(
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], longName, { type: 'image/png' }),
+    );
+    const secondDraft = await convertFileToDraft(
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], longName, { type: 'image/png' }),
+    );
+    expect(firstDraft.id.length).toBeLessThanOrEqual(64);
+    expect(firstDraft.id).not.toBe(secondDraft.id);
     createSpy.mockRestore();
   });
 
@@ -205,7 +216,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
             sourceId: 'fda',
             sourceName: 'OpenFDA',
             sourceType: 'UNAVAILABLE_FALLBACK',
-            retrievedAt: '2026-11-28T00:00:00.000Z',
+            retrievedAt: 'not-a-timestamp',
             verificationStatus: 'UNVERIFIED',
             freshnessStatus: 'UNAVAILABLE',
             finding: 'Unavailable',
@@ -217,5 +228,85 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     );
     expect(screen.getByText('Austin, TX')).toBeInTheDocument();
     expect(screen.getByText('Unknown')).toBeInTheDocument();
+    expect(screen.getByText('not-a-timestamp')).toBeInTheDocument();
+  });
+
+  it('handles FileReader read errors, non-Error attachment throws, SSR snapshot, webkitSpeechRecognition, and unmount stop', async () => {
+    const user = userEvent.setup({ delay: null });
+
+    class FailingFileReader {
+      result: string | ArrayBuffer | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsDataURL() {
+        this.onerror?.();
+      }
+    }
+    vi.stubGlobal('FileReader', FailingFileReader);
+    await expect(
+      convertFileToDraft(
+        new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'err.png', { type: 'image/png' }),
+      ),
+    ).rejects.toThrow(/Unable to read file err.png/i);
+
+    const onError = vi.fn();
+    render(
+      <AttachmentDropzone
+        attachments={[]}
+        onAddAttachment={vi.fn()}
+        onRemoveAttachment={vi.fn()}
+        onError={onError}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Attach Evidence File/i }));
+    const hiddenInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
+    fireEvent.change(hiddenInput, {
+      target: {
+        files: [
+          new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'err2.png', { type: 'image/png' }),
+        ],
+      },
+    });
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(expect.stringContaining('Unable to read file err2.png'));
+    });
+    vi.unstubAllGlobals();
+
+    // Server-side render snapshot of VoiceInputControl hits useSyncExternalStore server branch
+    const ssrHtml = renderToString(
+      <VoiceInputControl transcript="" onTranscriptChange={vi.fn()} />,
+    );
+    expect(ssrHtml).toContain('Mic Unavailable');
+
+    // webkitSpeechRecognition fallback, non-final results, and unmount stop()
+    const stopMock = vi.fn();
+    const rec: MockRecShape = {
+      continuous: false,
+      interimResults: false,
+      lang: 'en-US',
+      onresult: null,
+      onerror: null,
+      onend: null,
+      start: vi.fn(),
+      stop: stopMock,
+    };
+    vi.stubGlobal('webkitSpeechRecognition', function MockWebkit() {
+      return rec;
+    });
+    const onTranscript = vi.fn();
+    const { unmount } = render(
+      <VoiceInputControl transcript="" onTranscriptChange={onTranscript} />,
+    );
+    await user.click(screen.getByRole('button', { name: /Start Voice Dictation/i }));
+    act(() => {
+      rec.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: false, 0: { transcript: 'interim' } }],
+      });
+    });
+    expect(onTranscript).not.toHaveBeenCalled();
+    unmount();
+    expect(stopMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

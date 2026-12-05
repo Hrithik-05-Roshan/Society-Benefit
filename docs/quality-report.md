@@ -1,9 +1,11 @@
 # CivicBridge Evidence-Based Quality Report
 
+> For the comprehensive engineering quality and testing dossiers, evaluation traceability matrices, and machine-readable telemetry, see [CODE_QUALITY.md](../CODE_QUALITY.md), [TESTING.md](../TESTING.md), [code-quality-report.json](../code-quality-report.json), and [testing-report.json](../testing-report.json).
+
 ## 1. Repository Inventory & Scope
 
-- **Authored application source files (`src/`)**: `45` TypeScript/TSX/CSS modules (maximum `<= 200` meaningful lines in any file; `0` files exceeding `200` lines).
-- **Test files (`tests/`)**: `11` automated test suites (`unit`, `contract`, `integration`, `e2e`, `accessibility`, plus opt-in `live-gemini.smoke.test.ts`) + `tests/setup.ts`.
+- **Authored application source files (`src/`)**: `46` files total (`45` TypeScript/TSX modules scanned by ESLint/TypeScript/`scripts/check-complexity.mjs`, all `<= 200` meaningful lines, plus `src/app/globals.css`).
+- **Test files (`tests/`)**: `11` automated test files (`8` Vitest suites, `2` Playwright desktop/mobile E2E & accessibility specs, plus opt-in `live-gemini.smoke.test.ts`) + `tests/setup.ts`.
 - **Complexity & Hygiene**: `0` ESLint errors/warnings (`max-lines-per-function: 45`, `complexity: 10`, `max-depth: 3`, React Compiler `react-hooks/*`), `0` AST cognitive-complexity violations (`<= 15`), `0` `TODO`/`FIXME`/`console.log` hits.
 
 ---
@@ -19,7 +21,7 @@ Note: Exact post-edit measurements below will be confirmed against the final ver
 - **Unused Code**: `npm run check:unused` (`knip`)
 - **Duplication**: `npm run check:duplication` (`jscpd` `< 3%` threshold)
 - **Complexity**: `npm run check:complexity` (`scripts/check-complexity.mjs`)
-- **Unit / Contract / Integration**: `npm run test:coverage` (Vitest v8 coverage thresholds: 95% stmts/lines/funcs, 90% branches)
+- **Unit / Contract / Integration**: `npm run test:coverage` (Vitest v8 coverage thresholds: 99% stmts/lines/funcs, 94% branches)
 - **Mutation Testing**: `npm run test:mutation` (StrykerJS on `src/domain/policies/*.ts`, break threshold `85%`)
 - **E2E & Accessibility**: `npx playwright test` (`desktop-chromium` + `mobile-chromium` Pixel 7, `@axe-core/playwright` WCAG 2.2 AA scans)
 - **Security & Secrets**: `npm run security:check` (`npm audit --audit-level=high` + `scripts/check-secrets.mjs`)

@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "CivicBridge",
+  "repository": "Society-Benefit",
+  "generatedFrom": "verified-test-executions",
+  "summary": {
+    "totalTestSuites": 10,
+    "executedVitestSuites": 8,
+    "executedPlaywrightSpecFiles": 2,
+    "optInSmokeSuitesNotRun": 1,
+    "totalTestCasesExecuted": 57,
+    "passedTests": 57,
+    "failedTests": 0,
+    "skippedTestsInExecutedSuites": 0,
+    "testPassPercentage": 100
+  },
+  "vitestSuite": {
+    "status": "PASS",
+    "testFilesPassed": 8,
+    "totalTestCases": 49,
+    "passedTests": 49,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "durationSeconds": 33.74,
+    "coverage": {
+      "provider": "v8",
+      "excluded": ["src/app/layout.tsx"],
+      "statementCoveragePercent": 99.46,
+      "branchCoveragePercent": 95.34,
+      "functionCoveragePercent": 100,
+      "lineCoveragePercent": 99.44,
+      "enforcedThresholdsPercent": {
+        "statements": 99,
+        "branches": 94,
+        "functions": 99,
+        "lines": 99
+      }
+    }
+  },
+  "unitTestCoverage": {
+    "testFiles": 5,
+    "testCasesPassed": 38,
+    "domainPoliciesPercent": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "domainServicesPercent": {
+      "statements": 100,
+      "branches": 95.45,
+      "functions": 100,
+      "lines": 100
+    },
+    "sharedModulesPercent": {
+      "statements": 100,
+      "branches": 96,
+      "functions": 100,
+      "lines": 100
+    }
+  },
+  "contractAndIntegrationResults": {
+    "contractTestFiles": 2,
+    "contractTestCasesPassed": 6,
+    "integrationTestFiles": 1,
+    "integrationTestCasesPassed": 5,
+    "apiRouteCoveragePercent": {
+      "healthRouteStatements": 100,
+      "triageRouteStatements": 100,
+      "triageRouteBranches": 87.17,
+      "triageRouteFunctions": 100,
+      "triageRouteLines": 100
+    },
+    "liveGeminiSmokeTest": {
+      "file": "tests/contract/live-gemini.smoke.test.ts",
+      "status": "NOT_MEASURED_OPT_IN",
+      "reason": "Requires RUN_LIVE_GEMINI_SMOKE=true and user-supplied GEMINI_API_KEY."
+    }
+  },
+  "endToEndTestResults": {
+    "framework": "Playwright + @axe-core/playwright",
+    "status": "PASS",
+    "specFiles": 2,
+    "projects": ["desktop-chromium", "mobile-chromium"],
+    "totalRuns": 8,
+    "passedTests": 8,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "durationSeconds": 51.6,
+    "axeWcag22AaViolations": 0
+  },
+  "edgeCaseCoverageAssessment": {
+    "status": "VERIFIED",
+    "coveredScenarios": [
+      "Empty inputs, null request body stream, and whitespace-only clarification submission no-op",
+      "Unicode NFC normalization, control character stripping, and prompt-injection flagging",
+      "Exact Zod and magic-byte boundaries (12000/12001 text, 120/121 location, 2000/2001 clarify, 3/4 attachments, 4 MB exact vs +1 byte)",
+      "FileReader read errors, non-Error throw fallbacks, long (>50 char) filenames with unique UUID IDs",
+      "Spoofed PNG headers, unsupported MIME types, negative Content-Length, >18 MB streaming DoS payload",
+      "CORS pre-key 403 priority, same-host HTTPS origin, rate-limit 429 + Retry-After, 503 missing key fallback",
+      "Concurrent stale-abort promise race guard and atomic multi-file attachment batch selection",
+      "Web Speech API + webkitSpeechRecognition fallback, interim result filtering, SSR snapshot, unmount cleanup",
+      "OpenFDA/Open-Meteo/NWS HTTP 500 & network throw graceful fallback to VERIFIED/UNAVAILABLE_FALLBACK"
+    ]
+  },
+  "regressionTestingStatus": {
+    "ciWorkflow": ".github/workflows/ci.yml",
+    "gatesEnforced": [
+      "npm run verify (prettier, eslint strictTypeChecked, tsc, depcruise, knip, jscpd, check-complexity, vitest coverage 99/94/99/99, npm audit + secret scan, next build)",
+      "npx playwright test (desktop + mobile E2E & WCAG 2.2 AA)",
+      "npm run test:mutation (StrykerJS break threshold 85%)"
+    ],
+    "status": "PASS"
+  },
+  "mutationTestingResults": {
+    "tool": "StrykerJS",
+    "status": "PASS",
+    "breakThresholdPercent": 85,
+    "totalMutationScorePercent": 99.47,
+    "coveredMutationScorePercent": 99.47,
+    "killed": 374,
+    "survived": 2,
+    "noCoverage": 0,
+    "timeout": 0,
+    "perFileScorePercent": {
+      "action-policy.ts": 100,
+      "emergency-prescreen.ts": 100,
+      "risk-assessment.ts": 100,
+      "clinical-hazard-rules.ts": 98.55
+    }
+  },
+  "knownTestingLimitations": [
+    "Opt-in live Gemini smoke test (tests/contract/live-gemini.smoke.test.ts) was not run without RUN_LIVE_GEMINI_SMOKE=true and GEMINI_API_KEY.",
+    "Physical screen-reader testing (NVDA/JAWS/VoiceOver) is outside automated CI Playwright axe-core coverage.",
+    "Defensive SSR/empty-focus guards (VoiceInputControl.tsx:35/164-165, ActionConfirmDialog.tsx:34, TriageWorkspace.tsx:34) remain unexecuted under normal DOM component rendering."
+  ],
+  "verificationCommands": [
+    "npm run verify",
+    "npm run test:coverage",
+    "npm run test:e2e",
+    "npm run test:a11y",
+    "npx playwright test",
+    "npm run test:mutation",
+    "npm run build",
+    "npm run lint",
+    "npm run typecheck"
+  ]
+}

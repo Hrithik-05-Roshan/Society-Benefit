@@ -12,6 +12,7 @@ export const SUPPORTED_MIME_TYPES = [
 export type SupportedMimeType = (typeof SUPPORTED_MIME_TYPES)[number];
 
 export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+export const MAX_ATTACHMENT_MB = MAX_ATTACHMENT_BYTES / (1024 * 1024);
 export const MAX_ATTACHMENTS_COUNT = 3;
 
 function hasBytesAt(bytes: Uint8Array, offset: number, signature: readonly number[]): boolean {
@@ -85,13 +86,10 @@ export function decodeAndVerifyAttachmentSignature(
 
   const buffer = Buffer.from(sanitized, 'base64');
   const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  if (bytes.byteLength === 0) {
-    return { valid: false, reason: 'Attachment file is empty.' };
-  }
   if (bytes.byteLength > MAX_ATTACHMENT_BYTES) {
     return {
       valid: false,
-      reason: `Attachment exceeds maximum size of ${String(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB.`,
+      reason: `Attachment exceeds maximum size of ${String(MAX_ATTACHMENT_MB)} MB.`,
     };
   }
 

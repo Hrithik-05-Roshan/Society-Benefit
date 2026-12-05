@@ -12,18 +12,14 @@ const ACETAMINOPHEN_ALIASES = [
   'excedrin',
 ];
 
-function normalizeTerm(value: string): string {
-  return value.trim().toLowerCase();
-}
-
 function buildRuleEvidence(params: {
-  readonly claim: ExtractionClaim;
+  readonly claim: Pick<ExtractionClaim, 'id' | 'value'>;
   readonly sourceId: string;
   readonly sourceName: string;
   readonly status: EvidenceRecord['verificationStatus'];
   readonly finding: string;
   readonly conflicts?: readonly string[];
-  readonly missingEvidence?: readonly string[];
+  readonly missingEvidence: readonly string[];
   readonly nowIso: string;
 }): EvidenceRecord {
   return {
@@ -37,7 +33,7 @@ function buildRuleEvidence(params: {
     freshnessStatus: 'STATIC_RULE',
     finding: params.finding,
     conflicts: [...(params.conflicts ?? [])],
-    missingEvidence: [...(params.missingEvidence ?? [])],
+    missingEvidence: [...params.missingEvidence],
   };
 }
 
@@ -51,7 +47,7 @@ function checkBleedingInteraction(
     return undefined;
   }
   return buildRuleEvidence({
-    claim: { id: 'rule-med-bleed', kind: 'medication', value: 'Anticoagulant + NSAID co-use' },
+    claim: { id: 'rule-med-bleed', value: 'Anticoagulant + NSAID co-use' },
     sourceId: 'rule-anticoagulant-nsaid-v1',
     sourceName: 'Deterministic Clinical Safety Policy (Bleeding Interaction)',
     status: 'CONFLICTING',
@@ -77,7 +73,7 @@ function checkDuplicateAcetaminophen(
     return undefined;
   }
   return buildRuleEvidence({
-    claim: { id: 'rule-med-apap', kind: 'medication', value: 'Duplicate Acetaminophen Exposure' },
+    claim: { id: 'rule-med-apap', value: 'Duplicate Acetaminophen Exposure' },
     sourceId: 'rule-duplicate-acetaminophen-v1',
     sourceName: 'Deterministic Clinical Safety Policy (Hepatotoxicity Guard)',
     status: 'CONFLICTING',
@@ -94,7 +90,7 @@ export function verifyMedicationCombinationRules(
   narrative: string,
   nowIso: string,
 ): EvidenceRecord[] {
-  const loweredMeds = medications.map(normalizeTerm);
+  const loweredMeds = medications.map((m) => m.toLowerCase());
   const loweredNarrative = narrative.toLowerCase();
   const bleed = checkBleedingInteraction(loweredMeds, nowIso);
   const apap = checkDuplicateAcetaminophen(loweredMeds, loweredNarrative, nowIso);

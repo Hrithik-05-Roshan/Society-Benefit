@@ -3,11 +3,14 @@ import { NextResponse } from 'next/server';
 import { processTriageRequest } from '@/application/use-cases/process-triage-request';
 import {
   createTriageRuntimeServices,
+  getRateLimiter,
   type TriageRuntimeServices,
 } from '@/infrastructure/composition/triage-service-factory';
+import { loadServerConfig } from '@/shared/configuration/env';
 import { AppError, normalizeUnknownError } from '@/shared/errors/app-error';
 import { logEvent } from '@/shared/utilities/logger';
 
+// Accommodates up to 3 base64-encoded 4 MB attachments (~16 MB) plus JSON/text metadata.
 const MAX_REQUEST_BODY_BYTES = 18 * 1024 * 1024;
 
 function resolveClientIdentifier(request: Request): string {
@@ -105,8 +108,8 @@ async function parseJsonPayload(request: Request): Promise<unknown> {
 }
 
 function enforceSecurityAndRateLimit(request: Request): TriageRuntimeServices {
-  const services = createTriageRuntimeServices();
-  if (!isOriginPermitted(request, services.config.allowedOrigins)) {
+  const config = loadServerConfig();
+  if (!isOriginPermitted(request, config.allowedOrigins)) {
     throw new AppError({
       code: 'AUTHORIZATION_ERROR',
       httpStatus: 403,
@@ -116,9 +119,9 @@ function enforceSecurityAndRateLimit(request: Request): TriageRuntimeServices {
     });
   }
 
-  const rateDecision = services.rateLimiter.check(resolveClientIdentifier(request));
-  const retryAfterSeconds = Math.max(1, Math.ceil((rateDecision.resetAtMs - Date.now()) / 1000));
+  const rateDecision = getRateLimiter(config).check(resolveClientIdentifier(request));
   if (!rateDecision.allowed) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((rateDecision.resetAtMs - Date.now()) / 1000));
     throw new AppError({
       code: 'RATE_LIMITED',
       httpStatus: 429,
@@ -130,7 +133,7 @@ function enforceSecurityAndRateLimit(request: Request): TriageRuntimeServices {
       internalDetail: `Rate limit exceeded; retry after ${String(retryAfterSeconds)}s`,
     });
   }
-  return services;
+  return createTriageRuntimeServices(process.env, config);
 }
 
 function buildErrorResponse(error: unknown, requestId: string, startMs: number): NextResponse {

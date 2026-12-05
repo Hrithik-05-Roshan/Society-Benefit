@@ -36,13 +36,14 @@ export async function convertFileToDraft(file: File): Promise<ClientAttachmentDr
     );
   }
   if (file.size === 0 || file.size > MAX_ATTACHMENT_BYTES) {
-    throw new Error(`File "${file.name}" must be between 1 byte and 4 MB.`);
+    const maxMb = MAX_ATTACHMENT_BYTES / (1024 * 1024);
+    throw new Error(`File "${file.name}" must be between 1 byte and ${String(maxMb)} MB.`);
   }
 
   const base64Data = await readFileAsBase64(file);
   const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
   return {
-    id: `${file.name}-${String(Date.now())}`,
+    id: crypto.randomUUID(),
     fileName: file.name,
     mimeType: file.type,
     base64Data,

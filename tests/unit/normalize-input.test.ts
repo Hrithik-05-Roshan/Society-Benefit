@@ -5,12 +5,19 @@ import { logEvent, redactSensitiveFields } from '@/shared/utilities/logger';
 import {
   decodeAndVerifyAttachmentSignature,
   MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS_COUNT,
 } from '@/shared/validation/file-signature';
 import {
   detectPromptInjection,
   normalizeTriageInput,
   sanitizeText,
 } from '@/domain/services/normalize-input';
+import {
+  MAX_CLARIFICATIONS_LENGTH,
+  MAX_INPUT_TEXT_LENGTH,
+  MAX_LOCATION_LENGTH,
+  TriageRequestSchema,
+} from '@/shared/validation/triage-input-schema';
 
 describe('env configuration, logger redaction, and error normalization', () => {
   it('forces testFixtureMode to false in production even if APP_TEST_FIXTURE_MODE=true', () => {
@@ -192,5 +199,55 @@ describe('normalizeTriageInput', () => {
     ]);
     expect(normalized.combinedUserNarrative).toContain('[User Clarifications]');
     expect(normalized.contentFingerprint).toHaveLength(16);
+  });
+
+  it('enforces schema length and attachment count boundaries across exact limits', () => {
+    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString(
+      'base64',
+    );
+    const makeAtt = (i: number) => ({
+      id: `att-${String(i)}`,
+      fileName: `doc-${String(i)}.png`,
+      mimeType: 'image/png' as const,
+      base64Data: validPng,
+    });
+
+    expect(
+      TriageRequestSchema.safeParse({
+        rawText: 'a'.repeat(MAX_INPUT_TEXT_LENGTH),
+        locationHint: 'L'.repeat(MAX_LOCATION_LENGTH),
+        clarifications: 'C'.repeat(MAX_CLARIFICATIONS_LENGTH),
+        attachments: [makeAtt(1), makeAtt(2), makeAtt(3)],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TriageRequestSchema.safeParse({ rawText: 'a'.repeat(MAX_INPUT_TEXT_LENGTH + 1) }).success,
+    ).toBe(false);
+    expect(
+      TriageRequestSchema.safeParse({
+        rawText: 'ok',
+        locationHint: 'L'.repeat(MAX_LOCATION_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+    expect(
+      TriageRequestSchema.safeParse({
+        rawText: 'ok',
+        clarifications: 'C'.repeat(MAX_CLARIFICATIONS_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+    expect(
+      TriageRequestSchema.safeParse({
+        attachments: Array.from({ length: MAX_ATTACHMENTS_COUNT + 1 }, (_, i) => makeAtt(i)),
+      }).success,
+    ).toBe(false);
+
+    const exactMaxJpg = Buffer.alloc(MAX_ATTACHMENT_BYTES, 0x00);
+    exactMaxJpg[0] = 0xff;
+    exactMaxJpg[1] = 0xd8;
+    exactMaxJpg[2] = 0xff;
+    expect(
+      decodeAndVerifyAttachmentSignature(exactMaxJpg.toString('base64'), 'image/jpeg').valid,
+    ).toBe(true);
   });
 });

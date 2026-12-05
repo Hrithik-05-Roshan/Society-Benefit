@@ -31,6 +31,10 @@ describe('SlidingWindowRateLimiter and composition factory', () => {
     expect(bounded.check('ip-e', 100).allowed).toBe(true);
     // Expired buckets are purged first before LRU eviction when window elapses
     expect(bounded.check('ip-f', 100_000).allowed).toBe(true);
+
+    // Zero capacity bucket edge guard triggers empty eviction safely
+    const zeroCapacity = new SlidingWindowRateLimiter(1, 1000, 0);
+    expect(zeroCapacity.check('ip-z', 100).allowed).toBe(true);
   });
 
   it('updates cached rate limiter when rate-limit configuration changes', () => {

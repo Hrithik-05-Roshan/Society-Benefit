@@ -1,5 +1,6 @@
 import { AlertOctagon, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { MAX_CLARIFICATIONS_LENGTH } from '@/shared/validation/triage-input-schema';
 import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 import { RiskBadge } from './RiskBadge';
 
@@ -105,7 +106,7 @@ export function ClarifyForm(props: {
         <input
           id="clarification-input"
           type="text"
-          maxLength={2000}
+          maxLength={MAX_CLARIFICATIONS_LENGTH}
           value={text}
           onChange={(e) => {
             setText(e.target.value);

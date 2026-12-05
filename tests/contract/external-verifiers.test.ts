@@ -103,6 +103,31 @@ describe('external data source verifiers', () => {
       ).sourceType,
     ).toBe('UNAVAILABLE_FALLBACK');
 
+    const basicLabelFetch: typeof fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ results: [{ openfda: { generic_name: ['ASPIRIN'] } }] }), {
+        status: 200,
+      }),
+    );
+    const basicLabel = await verifyMedicationWithOpenFda({
+      drugName: 'Aspirin',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: basicLabelFetch,
+    });
+    expect(basicLabel.finding).toContain('Verified active FDA drug label record for ASPIRIN');
+
+    const networkErrFetch: typeof fetch = vi.fn().mockRejectedValue(new Error('dns timeout'));
+    expect(
+      (
+        await verifyMedicationWithOpenFda({
+          drugName: 'Aspirin',
+          timeoutMs: 1000,
+          nowIso: '2026-11-28T00:00:00.000Z',
+          fetchFn: networkErrFetch,
+        })
+      ).sourceType,
+    ).toBe('UNAVAILABLE_FALLBACK');
+
     expect(
       (
         await verifyMedicationWithOpenFda({
@@ -211,6 +236,61 @@ describe('external data source verifiers', () => {
       signal: controller.signal,
     });
     expect(caRes.finding).toContain('Verified coordinates for Toronto');
+
+    const nwsDownUsFetch = vi.fn((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('geocoding-api')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              results: [{ name: 'Austin', country_code: 'US', latitude: 30.26, longitude: -97.74 }],
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes('api.weather.gov')) {
+        return Promise.resolve(new Response('{}', { status: 500 }));
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ current: { temperature_2m: 22 } }), { status: 200 }),
+      );
+    }) as unknown as typeof fetch;
+    const partialWeather = await verifyLocationWeather({
+      location: 'Austin, TX',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: nwsDownUsFetch,
+    });
+    expect(partialWeather.finding).toContain('No active NWS alerts returned');
+
+    const nwsThrowUsFetch = vi.fn((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('geocoding-api')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              results: [{ name: 'Austin', country_code: 'US', latitude: 30.26, longitude: -97.74 }],
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes('api.weather.gov')) {
+        return Promise.reject(new Error('NWS connection reset'));
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ current: { temperature_2m: 22 } }), { status: 200 }),
+      );
+    }) as unknown as typeof fetch;
+    const partialAfterNwsThrow = await verifyLocationWeather({
+      location: 'Austin, TX',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: nwsThrowUsFetch,
+    });
+    expect(partialAfterNwsThrow.verificationStatus).toBe('VERIFIED');
+    expect(partialAfterNwsThrow.finding).toContain('No active NWS alerts returned');
   });
 
   it('runs bounded concurrent verification when enabled and skips when disabled', async () => {
@@ -237,5 +317,25 @@ describe('external data source verifiers', () => {
       nowIso: '2026-11-28T00:00:00.000Z',
     });
     expect(results).toHaveLength(5);
+
+    const punctOnly = await verifyMedicationWithOpenFda({
+      drugName: '---',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+    });
+    expect(punctOnly.claimId).toBe('fda-unknown');
+    expect(punctOnly.verificationStatus).toBe('UNVERIFIED');
+
+    vi.stubGlobal('fetch', mockWeatherFetch);
+    const defaultFetchVerifier = new CompositeExternalVerifier({ enabled: true, timeoutMs: 1000 });
+    const withSignal = await defaultFetchVerifier.verifyClaims({
+      claims: [],
+      medications: ['Warfarin'],
+      locations: ['Austin, TX'],
+      nowIso: '2026-11-28T00:00:00.000Z',
+      signal: new AbortController().signal,
+    });
+    expect(withSignal).toHaveLength(2);
+    vi.unstubAllGlobals();
   });
 });

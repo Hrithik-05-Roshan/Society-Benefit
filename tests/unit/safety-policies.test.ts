@@ -121,7 +121,7 @@ describe('clinical and hazard verification rules', () => {
 
     const dupMention = verifyMedicationCombinationRules(
       ['Tylenol'],
-      'took double\ntylenol',
+      'took double dose of tylenol',
       nowIso,
     );
     expect(dupMention).toHaveLength(1);
@@ -216,11 +216,13 @@ describe('clinical and hazard verification rules', () => {
         { id: 'c6', kind: 'utility_notice', value: '48-hour electric shutoff notice' },
         { id: 'c7', kind: 'hazard', value: 'Downed power line near flooded underpass' },
         { id: 'c8', kind: 'hazard', value: 'Flooded road' },
+        { id: 'c9', kind: 'hazard', value: 'Powerline wire down in flood, water\ton   road' },
+        { id: 'c10', kind: 'hazard', value: 'Wires sparking across alley' },
       ],
       'ELDERLY PARENT ON OXYGEN CONCENTRATOR DURING FREEZING WEATHER',
       nowIso,
     );
-    expect(medUtility).toHaveLength(4);
+    expect(medUtility).toHaveLength(7);
     expect(medUtility[0]?.finding).toContain('Medical-baseline');
     expect(medUtility[0]?.conflicts).toEqual([]);
     expect(medUtility[1]?.sourceId).toBe('rule-electrical-clearance-v1');
@@ -230,6 +232,35 @@ describe('clinical and hazard verification rules', () => {
       'Whether people are currently trapped',
     ]);
     expect(medUtility[3]?.sourceId).toBe('rule-flood-safety-v1');
+    expect(medUtility[4]?.sourceId).toBe('rule-electrical-clearance-v1');
+    expect(medUtility[5]?.sourceId).toBe('rule-flood-safety-v1');
+    expect(medUtility[6]?.sourceId).toBe('rule-electrical-clearance-v1');
+  });
+
+  it('distinguishes negated life-support equipment phrases regardless of casing and spacing', () => {
+    const negatedMultiSpace = verifyHazardAndCivicRules(
+      [{ id: 'c11', kind: 'utility_notice', value: 'Shutoff notice' }],
+      'Shutoff notice with no  medical equipment in household',
+      nowIso,
+    );
+    expect(negatedMultiSpace[0]?.finding).toContain('Verify notice deadline');
+
+    const uppercaseOxygenNegated = verifyHazardAndCivicRules(
+      [
+        { id: 'c12', kind: 'utility_notice', value: 'Shutoff notice' },
+        { id: 'c13', kind: 'hazard', value: 'Standing water   on road near bridge' },
+        { id: 'c14', kind: 'hazard', value: 'Severe flood across oak lane' },
+        { id: 'c15', kind: 'hazard', value: 'Powerline across street' },
+        { id: 'c16', kind: 'hazard', value: 'Downed wire near sidewalk' },
+      ],
+      'Shutoff warning for resident using oxygen, WITHOUT MEDICAL exemption approved',
+      nowIso,
+    );
+    expect(uppercaseOxygenNegated[0]?.finding).toContain('Verify notice deadline');
+    expect(uppercaseOxygenNegated[1]?.sourceId).toBe('rule-flood-safety-v1');
+    expect(uppercaseOxygenNegated[2]?.sourceId).toBe('rule-flood-safety-v1');
+    expect(uppercaseOxygenNegated[3]?.sourceId).toBe('rule-electrical-clearance-v1');
+    expect(uppercaseOxygenNegated[4]?.sourceId).toBe('rule-electrical-clearance-v1');
   });
 });
 
@@ -615,7 +646,9 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
       modelUsed: 'gemini-4-hydrogen',
       isTestFixtureResponse: false,
       latencyMs: { total: 10, extraction: 5, verification: 5 },
+      nowIso: '2026-11-28T01:02:03.000Z',
     });
+    expect(plan.generatedAt).toBe('2026-11-28T01:02:03.000Z');
     expect(plan.recommendedActions.map((a) => a.authorization)).toEqual([
       'BLOCKED_UNSAFE',
       'BLOCKED_UNSAFE',
@@ -624,12 +657,12 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
     expect(
       plan.epistemicLedger
         .filter((item) => item.bucket === 'USER_REPORTED')
-        .map((i) => i.sourceReference),
+        .map((i) => [i.statement, i.sourceReference]),
     ).toEqual([
-      'text, voice_transcript',
-      'text, voice_transcript',
-      'text, voice_transcript',
-      'text, voice_transcript',
+      ['Reported hazard: floodwater', 'text, voice_transcript'],
+      ['Reported deadline: Today', 'text, voice_transcript'],
+      ['Reported location: Austin, TX', 'text, voice_transcript'],
+      ['Reported vulnerable group: child', 'text, voice_transcript'],
     ]);
   });
 

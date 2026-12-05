@@ -251,15 +251,19 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     expect(revokeSpy).toHaveBeenCalledWith('blob:mock-att');
 
     await user.type(screen.getByLabelText(/Voice Dictation/i), 'Patient dizzy');
-    await user.upload(
-      fileInput,
+    await user.upload(fileInput, [
       new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'rx2.png', { type: 'image/png' }),
-    );
+      new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], 'notice.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
     await waitFor(() => {
       expect(screen.getByText('rx2.png')).toBeInTheDocument();
+      expect(screen.getByText('notice.pdf')).toBeInTheDocument();
     });
     await user.click(screen.getByRole('button', { name: /Remove attachment rx2.png/i }));
     expect(revokeSpy).toHaveBeenCalledWith('blob:mock-att');
+    await user.click(screen.getByRole('button', { name: /Remove attachment notice.pdf/i }));
 
     fireEvent.change(fileInput, {
       target: { files: [new File(['bad'], 'bad.exe', { type: 'application/x-msdownload' })] },
@@ -343,6 +347,103 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     };
     expect(retryBody.clarifications).toBe('Last dose at 07:30');
 
+    vi.unstubAllGlobals();
+  });
+
+  it('renders non-critical plans without a safety banner and handles non-object error responses', async () => {
+    const user = userEvent.setup({ delay: null });
+    const nonCriticalPlan: VerifiedActionPlan = {
+      ...makeSuccessPlan(),
+      requestId: 'req-ui-low',
+      riskLevel: 'LOW',
+      immediateSafetyBanner: undefined,
+      isTestFixtureResponse: false,
+      isSyntheticDemo: false,
+      promptInjectionBlocked: false,
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify('unexpected'), { status: 500 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(nonCriticalPlan), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TriageWorkspace />);
+    await user.type(screen.getByLabelText(/Messy Notes/i), 'Routine clinic schedule question');
+    await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /Unable to complete triage verification/i,
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Retry Verification/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/LOW BASELINE RISK/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText(/Immediate safety escalation/i)).not.toBeInTheDocument();
+
+    // Empty clarification submission safely no-ops without firing additional fetches
+    const clarifyInput = screen.getByLabelText(/Provide Missing Details/i);
+    const clarifyForm = clarifyInput.closest('form');
+    expect(clarifyForm).not.toBeNull();
+    if (clarifyForm) {
+      fireEvent.submit(clarifyForm);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    vi.unstubAllGlobals();
+  });
+
+  it('submits attachment drafts inside API payload and keeps dialog focus on non-Escape keys', async () => {
+    const user = userEvent.setup({ delay: null });
+    const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:att-submit');
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(makeSuccessPlan()), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TriageWorkspace />);
+    const fileInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'rx.png', {
+        type: 'image/png',
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText('rx.png')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/CRITICAL — IMMEDIATE ESCALATION/i)).toBeInTheDocument();
+    });
+
+    const sentBody = JSON.parse(
+      ((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body as string | undefined) ??
+        '{}',
+    ) as { attachments?: Array<{ fileName: string; mimeType: string }> };
+    expect(sentBody.attachments).toHaveLength(1);
+    expect(sentBody.attachments?.[0]?.fileName).toBe('rx.png');
+
+    await user.click(screen.getByRole('button', { name: /Confirm & Export Brief/i }));
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
+    cancelBtn.focus();
+    await user.keyboard('a');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(cancelBtn).toHaveFocus();
+
+    createSpy.mockRestore();
+    revokeSpy.mockRestore();
     vi.unstubAllGlobals();
   });
 });

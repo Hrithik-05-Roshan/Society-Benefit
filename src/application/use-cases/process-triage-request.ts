@@ -13,6 +13,7 @@ import { normalizeTriageInput } from '@/domain/services/normalize-input';
 import { AppError } from '@/shared/errors/app-error';
 import {
   decodeAndVerifyAttachmentSignature,
+  MAX_ATTACHMENT_MB,
   type SupportedMimeType,
 } from '@/shared/validation/file-signature';
 import { TriageRequestSchema } from '@/shared/validation/triage-input-schema';
@@ -40,8 +41,7 @@ function validateAndDecodeAttachments(
         code: 'UNSUPPORTED_MEDIA',
         httpStatus: 400,
         userMessage: `Attachment "${att.fileName}" failed security validation: ${verification.reason}`,
-        recoveryGuidance:
-          'Upload a valid PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, or WEBM file under 4 MB.',
+        recoveryGuidance: `Upload a valid PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, or WEBM file under ${String(MAX_ATTACHMENT_MB)} MB.`,
         retryable: false,
       });
     }
@@ -78,9 +78,10 @@ async function gatherVerificationEvidence(params: {
   readonly normalized: NormalizedTriageInput;
   readonly extraction: GeminiExtraction;
   readonly externalVerifier: ExternalVerifierPort;
+  readonly nowIso: string;
   readonly signal?: AbortSignal;
 }): Promise<EvidenceRecord[]> {
-  const nowIso = new Date().toISOString();
+  const { nowIso } = params;
   const ruleEvidence = [
     ...verifyMedicationCombinationRules(
       params.extraction.entities.medications,
@@ -123,10 +124,12 @@ export async function processTriageRequest(params: {
   const extractionResult = await params.extractor.extract(normalized, params.signal);
 
   const verifyStart = Date.now();
+  const nowIso = new Date().toISOString();
   const evidenceRecords = await gatherVerificationEvidence({
     normalized,
     extraction: extractionResult.extraction,
     externalVerifier: params.externalVerifier,
+    nowIso,
     ...(params.signal ? { signal: params.signal } : {}),
   });
 
@@ -149,6 +152,7 @@ export async function processTriageRequest(params: {
       extraction: extractionResult.latencyMs,
       verification: Date.now() - verifyStart,
     },
+    nowIso,
   });
 
   return VerifiedActionPlanSchema.parse(plan);

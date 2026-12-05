@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "CivicBridge",
+  "repository": "Society-Benefit",
+  "generatedFrom": "verified-cli-outputs",
+  "inventory": {
+    "srcFilesTotal": 46,
+    "srcTypeScriptAndTsxFiles": 45,
+    "srcStylesheetFiles": 1,
+    "jscpdAnalyzedFiles": 43,
+    "depcruiseModules": 53,
+    "depcruiseDependencies": 132,
+    "unitContractIntegrationTestFiles": 8,
+    "playwrightSpecFiles": 2,
+    "optInSmokeTestFiles": 1
+  },
+  "architectureAssessment": {
+    "pattern": "Hexagonal / Clean Modular Monolith",
+    "qualitativeAssessment": "Strict inward dependency direction separating Next.js presentation/API, application use-case/ports, pure deterministic domain policies, infrastructure adapters, and shared validation schemas.",
+    "measuredEnforcement": {
+      "tool": "dependency-cruiser",
+      "modulesCruised": 53,
+      "dependenciesCruised": 132,
+      "circularDependencies": 0,
+      "boundaryViolations": 0,
+      "status": "PASS"
+    }
+  },
+  "maintainabilityAssessment": {
+    "qualitativeAssessment": "High modularity with <=200-line modules, readonly domain models, table-driven safety rules, shared single-source validation constants, and strict port abstraction boundaries.",
+    "measuredThresholds": {
+      "maxMeaningfulLinesPerFileLimit": 200,
+      "maxMeaningfulLinesPerFunctionLimit": 45,
+      "maxDepthLimit": 3,
+      "violations": 0
+    }
+  },
+  "complexityMetrics": {
+    "cyclomaticComplexityRule": "eslint complexity <= 10",
+    "cognitiveComplexityRule": "AST cognitive complexity <= 15 (scripts/check-complexity.mjs)",
+    "sourceFilesChecked": 45,
+    "cyclomaticViolations": 0,
+    "cognitiveViolations": 0,
+    "lengthViolations": 0,
+    "status": "PASS"
+  },
+  "duplicationMetrics": {
+    "tool": "jscpd",
+    "thresholdPercent": 3,
+    "filesAnalyzed": 43,
+    "totalLines": 4780,
+    "totalTokens": 25786,
+    "clonesFound": 0,
+    "duplicatedLinesPercent": 0,
+    "duplicatedTokensPercent": 0,
+    "status": "PASS"
+  },
+  "lintingResults": {
+    "prettier": {
+      "status": "PASS",
+      "unformattedFiles": 0
+    },
+    "eslint": {
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 0,
+      "preset": "eslint-config-next/core-web-vitals + typescript-eslint strictTypeChecked"
+    }
+  },
+  "typeCheckingResults": {
+    "compiler": "tsc --noEmit",
+    "strictFlags": [
+      "strict",
+      "noUncheckedIndexedAccess",
+      "exactOptionalPropertyTypes",
+      "noImplicitReturns",
+      "noFallthroughCasesInSwitch",
+      "noUnusedLocals",
+      "noUnusedParameters",
+      "useUnknownInCatchVariables"
+    ],
+    "errors": 0,
+    "status": "PASS"
+  },
+  "buildStatus": {
+    "command": "npm run build",
+    "framework": "Next.js 16.4.6 (Turbopack)",
+    "status": "PASS",
+    "routes": ["/", "/_not-found", "/api/health", "/api/triage"]
+  },
+  "testingResults": {
+    "vitest": {
+      "status": "PASS",
+      "testFilesPassed": 8,
+      "testsPassed": 49,
+      "testsFailed": 0,
+      "coverage": {
+        "provider": "v8",
+        "statementsPercent": 99.46,
+        "branchesPercent": 95.34,
+        "functionsPercent": 100,
+        "linesPercent": 99.44,
+        "domainPoliciesPercent": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "thresholds": {
+          "statements": 99,
+          "branches": 94,
+          "functions": 99,
+          "lines": 99
+        }
+      }
+    },
+    "mutationTesting": {
+      "tool": "StrykerJS",
+      "status": "PASS",
+      "breakThresholdPercent": 85,
+      "totalMutationScorePercent": 99.47,
+      "coveredMutationScorePercent": 99.47,
+      "killedOrTimedOut": 374,
+      "survived": 2,
+      "noCoverage": 0,
+      "perFileScorePercent": {
+        "action-policy.ts": 100,
+        "emergency-prescreen.ts": 100,
+        "risk-assessment.ts": 100,
+        "clinical-hazard-rules.ts": 98.55
+      }
+    },
+    "playwright": {
+      "status": "PASS",
+      "projects": ["desktop-chromium", "mobile-chromium"],
+      "testsPassed": 8,
+      "testsFailed": 0,
+      "axeWcag22AaViolations": 0
+    },
+    "domainPipelineBenchmark": {
+      "iterations": 200,
+      "totalMs": 49.92,
+      "avgPerRunMs": 0.2496,
+      "heapDeltaMB": 0.11
+    }
+  },
+  "deadCodeFindings": {
+    "tool": "knip",
+    "unusedFiles": 0,
+    "unusedExports": 0,
+    "unusedDependencies": 0,
+    "status": "PASS"
+  },
+  "dependencyHealth": {
+    "runtimeDependenciesCount": 6,
+    "npmAuditLevel": "high",
+    "criticalVulnerabilities": 0,
+    "highVulnerabilities": 0,
+    "moderateVulnerabilities": 5,
+    "moderateAdvisoryScope": "devDependencies only (@stryker-mutator/core -> minimatch; typed-rest-client -> qs)",
+    "secretScanFindings": 0,
+    "status": "PASS"
+  },
+  "verifiedEngineeringStandards": [
+    "Prettier consistent formatting",
+    "ESLint strictTypeChecked with zero any and zero non-null assertions",
+    "TypeScript strict mode with noUncheckedIndexedAccess and exactOptionalPropertyTypes",
+    "Automated dependency-cruiser layer boundary enforcement",
+    "AST cognitive complexity (<=15) and ESLint cyclomatic complexity (<=10) enforcement",
+    "Zero code duplication (0.00% jscpd)",
+    "Zero unused code/exports/dependencies (knip)",
+    "Zod v4 validation at env, HTTP, AI extraction, and plan boundaries plus magic-byte file verification",
+    "StrykerJS domain safety policy mutation testing (99.47%)",
+    "Playwright desktop/mobile E2E and axe-core WCAG 2.2 AA verification"
+  ],
+  "remainingLimitations": [
+    "Process-local SlidingWindowRateLimiter protects single-node instances; multi-instance horizontal scaling requires a shared gateway or distributed store in front of /api/triage and trusted reverse-proxy x-forwarded-for sanitization.",
+    "Five moderate transitive advisories remain inside dev-only tooling (@stryker-mutator/core -> minimatch and typed-rest-client -> qs); none are shipped in the production bundle and require upstream Stryker updates.",
+    "Opt-in live Gemini smoke test (tests/contract/live-gemini.smoke.test.ts) was not executed without RUN_LIVE_GEMINI_SMOKE=true and a user-supplied GEMINI_API_KEY.",
+    "Manual assistive-technology testing with physical screen readers (NVDA/JAWS/VoiceOver) was not automated in CI."
+  ]
+}

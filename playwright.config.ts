@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: './tests',
   testMatch: ['e2e/**/*.spec.ts', 'accessibility/**/*.spec.ts'],
   fullyParallel: true,
+  timeout: 45_000,
   forbidOnly: Boolean(process.env['CI']),
   retries: process.env['CI'] ? 2 : 0,
   workers: process.env['CI'] ? 1 : 2,

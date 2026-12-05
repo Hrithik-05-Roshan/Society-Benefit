@@ -54,6 +54,13 @@ function removeAttachmentById(values: TriageFormValues, id: string): TriageFormV
   return { ...values, attachments: values.attachments.filter((item) => item.id !== id) };
 }
 
+function appendAttachmentDrafts(
+  values: TriageFormValues,
+  drafts: readonly ClientAttachmentDraft[],
+): TriageFormValues {
+  return { ...values, attachments: [...values.attachments, ...drafts] };
+}
+
 function hasAnyInputValue(values: TriageFormValues): boolean {
   return Boolean(
     values.rawText.trim() || values.voiceTranscript.trim() || values.attachments.length,
@@ -91,9 +98,9 @@ function TriageFormFields(props: {
       />
       <AttachmentDropzone
         attachments={props.values.attachments}
-        onAddAttachment={(draft) => {
+        onAddAttachments={(drafts) => {
           props.onClientError(null);
-          props.onChange({ ...props.values, attachments: [...props.values.attachments, draft] });
+          props.onChange(appendAttachmentDrafts(props.values, drafts));
         }}
         onRemoveAttachment={(id) => {
           props.onChange(removeAttachmentById(props.values, id));

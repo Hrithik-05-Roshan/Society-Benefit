@@ -3,7 +3,10 @@
 import { AlertOctagon, Loader2, ShieldCheck, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { detectImmediateRedFlags } from '@/domain/policies/emergency-prescreen';
-import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/triage-input-schema';
+import {
+  MAX_INPUT_TEXT_LENGTH,
+  MAX_LOCATION_LENGTH,
+} from '@/shared/validation/triage-input-schema';
 import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario } from './demo-scenarios';
 
 export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScenario) => void }) {
@@ -94,7 +97,7 @@ export function LocationHintField(props: {
       <input
         id="location-hint-input"
         type="text"
-        maxLength={120}
+        maxLength={MAX_LOCATION_LENGTH}
         value={props.locationHint}
         onChange={(e) => {
           props.onChangeLocation(e.target.value);

@@ -202,6 +202,30 @@ describe('Triage API integration', () => {
         controller.close();
       },
     });
+    const badCorsWithoutKey = await (async () => {
+      const prevMode = process.env['APP_TEST_FIXTURE_MODE'];
+      const prevKey = process.env['GEMINI_API_KEY'];
+      try {
+        process.env['APP_TEST_FIXTURE_MODE'] = 'false';
+        process.env['GEMINI_API_KEY'] = '';
+        return await triagePost(
+          new Request('http://localhost:3000/api/triage', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              origin: 'https://evil.example.com',
+              host: 'localhost:3000',
+            },
+            body: JSON.stringify({ rawText: 'Hello' }),
+          }),
+        );
+      } finally {
+        process.env['APP_TEST_FIXTURE_MODE'] = prevMode;
+        process.env['GEMINI_API_KEY'] = prevKey;
+      }
+    })();
+    expect(badCorsWithoutKey.status).toBe(403);
+
     const streamOversizedRes = await triagePost(
       new Request('http://localhost:3000/api/triage', {
         method: 'POST',
@@ -214,5 +238,55 @@ describe('Triage API integration', () => {
       } as RequestInit),
     );
     expect(streamOversizedRes.status).toBe(413);
+  });
+
+  it('validates same-host CORS headers, empty request body, and 503 missing-key fallback', async () => {
+    process.env['APP_TEST_FIXTURE_MODE'] = 'true';
+    process.env['LIVE_VERIFICATION_ENABLED'] = 'false';
+
+    const sameHostOriginRes = await triagePost(
+      new Request('https://civicbridge.example.org/api/triage', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://civicbridge.example.org',
+          host: 'civicbridge.example.org',
+          'x-forwarded-for': '198.51.100.77, 10.0.0.1',
+        },
+        body: JSON.stringify({ rawText: 'Downed power line on oak street' }),
+      }),
+    );
+    expect(sameHostOriginRes.status).toBe(200);
+
+    const nullBodyRes = await triagePost(
+      new Request('http://localhost:3000/api/triage', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-real-ip': '198.51.100.78' },
+      }),
+    );
+    expect(nullBodyRes.status).toBe(400);
+
+    const prevMode = process.env['APP_TEST_FIXTURE_MODE'];
+    const prevKey = process.env['GEMINI_API_KEY'];
+    try {
+      process.env['APP_TEST_FIXTURE_MODE'] = 'false';
+      process.env['GEMINI_API_KEY'] = '';
+      const unconfiguredRes = await triagePost(
+        new Request('http://localhost:3000/api/triage', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: 'http://localhost:3000',
+            host: 'localhost:3000',
+            'x-real-ip': '198.51.100.79',
+          },
+          body: JSON.stringify({ rawText: 'Need clinic schedule' }),
+        }),
+      );
+      expect(unconfiguredRes.status).toBe(503);
+    } finally {
+      process.env['APP_TEST_FIXTURE_MODE'] = prevMode;
+      process.env['GEMINI_API_KEY'] = prevKey;
+    }
   });
 });

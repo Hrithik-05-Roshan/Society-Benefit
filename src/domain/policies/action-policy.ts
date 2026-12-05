@@ -132,18 +132,16 @@ function buildActionList(
 ): ActionItem[] {
   const actions: ActionItem[] = [];
   let priority = 1;
-  if (preScreen.hasCriticalRedFlag) {
-    for (const contact of preScreen.recommendedContacts) {
-      const currentPriority = priority++;
-      actions.push({
-        id: `act-${String(currentPriority)}`,
-        priority: currentPriority,
-        title: `Contact ${contact.label} (${contact.number}) immediately`,
-        guidance: `${contact.scope}. Share your exact location and the red-flag symptoms/hazards listed above.`,
-        authorization: 'IMMEDIATE_ESCALATION',
-        relatedEvidenceIds: [],
-      });
-    }
+  for (const contact of preScreen.recommendedContacts) {
+    const currentPriority = priority++;
+    actions.push({
+      id: `act-${String(currentPriority)}`,
+      priority: currentPriority,
+      title: `Contact ${contact.label} (${contact.number}) immediately`,
+      guidance: `${contact.scope}. Share your exact location and the red-flag symptoms/hazards listed above.`,
+      authorization: 'IMMEDIATE_ESCALATION',
+      relatedEvidenceIds: [],
+    });
   }
   for (const draft of extraction.modelDraftActions) {
     const decision = classifyModelAction(draft);
@@ -170,6 +168,7 @@ export function createVerifiedActionPlan(params: {
   readonly modelUsed: string;
   readonly isTestFixtureResponse: boolean;
   readonly latencyMs: VerifiedActionPlan['latencyMs'];
+  readonly nowIso?: string;
 }): VerifiedActionPlan {
   const { normalized, preScreen, extraction, evidenceRecords, riskAssessment } = params;
   const evidenceIds = evidenceRecords.map((ev) => ev.claimId);
@@ -180,7 +179,7 @@ export function createVerifiedActionPlan(params: {
 
   return {
     requestId: normalized.requestId,
-    generatedAt: new Date().toISOString(),
+    generatedAt: params.nowIso ?? new Date().toISOString(),
     isSyntheticDemo: normalized.isSyntheticDemo,
     isTestFixtureResponse: params.isTestFixtureResponse,
     modelUsed: params.modelUsed,

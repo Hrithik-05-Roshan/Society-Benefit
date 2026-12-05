@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { MAX_ATTACHMENTS_COUNT, SUPPORTED_MIME_TYPES } from './file-signature';
 
 export const MAX_INPUT_TEXT_LENGTH = 12000;
-const MAX_LOCATION_LENGTH = 120;
+export const MAX_LOCATION_LENGTH = 120;
+export const MAX_CLARIFICATIONS_LENGTH = 2000;
 
 export const InputSourceModalitySchema = z.enum([
   'text',
@@ -25,7 +26,7 @@ export const TriageRequestSchema = z
     voiceTranscript: z.string().max(MAX_INPUT_TEXT_LENGTH).default(''),
     locationHint: z.string().trim().max(MAX_LOCATION_LENGTH).optional(),
     attachments: z.array(TriageAttachmentSchema).max(MAX_ATTACHMENTS_COUNT).default([]),
-    clarifications: z.string().max(2000).optional(),
+    clarifications: z.string().max(MAX_CLARIFICATIONS_LENGTH).optional(),
     isSyntheticDemo: z.boolean().default(false),
   })
   .refine(
