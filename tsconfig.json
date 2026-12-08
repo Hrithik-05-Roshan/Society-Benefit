@@ -11,6 +11,8 @@
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "allowImportingTsExtensions": true,
     "useUnknownInCatchVariables": true,
     "noEmit": true,
     "esModuleInterop": true,

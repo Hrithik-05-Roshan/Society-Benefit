@@ -4,8 +4,11 @@ import { TriageInputForm } from '@/features/input-capture';
 import { TriageOutputPane } from './TriageOutputPane';
 import { useTriageController } from './use-triage-controller';
 
-export function TriageWorkspace() {
-  const ctrl = useTriageController();
+export type TriageController = ReturnType<typeof useTriageController>;
+
+export function TriageWorkspace(props?: { readonly controller?: TriageController }) {
+  const internalCtrl = useTriageController();
+  const ctrl = props?.controller ?? internalCtrl;
 
   return (
     <div className="space-y-6">

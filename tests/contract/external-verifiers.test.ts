@@ -3,8 +3,15 @@ import { CompositeExternalVerifier } from '@/infrastructure/data-sources/composi
 import { verifyLocationWeather } from '@/infrastructure/data-sources/nws-weather-verifier';
 import { verifyMedicationWithOpenFda } from '@/infrastructure/data-sources/openfda-medication-verifier';
 
+function readUrlInput(input: string | URL | Request): string {
+  if (typeof input === 'string') {
+    return input;
+  }
+  return input instanceof URL ? input.href : input.url;
+}
+
 function mockWeatherFetch(input: string | URL | Request): Promise<Response> {
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const url = readUrlInput(input);
   if (url.includes('geocoding-api.open-meteo.com')) {
     return Promise.resolve(
       new Response(
@@ -89,9 +96,7 @@ describe('external data source verifiers', () => {
       ).verificationStatus,
     ).toBe('UNVERIFIED');
 
-    const httpErrFetch: typeof fetch = vi
-      .fn()
-      .mockResolvedValue(new Response('{}', { status: 503 }));
+    const httpErrFetch: typeof fetch = vi.fn().mockResolvedValue(new Response('{}', { status: 503 }));
     expect(
       (
         await verifyMedicationWithOpenFda({
@@ -196,9 +201,7 @@ describe('external data source verifiers', () => {
       ).verificationStatus,
     ).toBe('UNVERIFIED');
 
-    const badGeoStatus: typeof fetch = vi
-      .fn()
-      .mockResolvedValue(new Response('{}', { status: 500 }));
+    const badGeoStatus: typeof fetch = vi.fn().mockResolvedValue(new Response('{}', { status: 500 }));
     expect(
       (
         await verifyLocationWeather({
@@ -211,14 +214,12 @@ describe('external data source verifiers', () => {
     ).toBe('UNAVAILABLE_FALLBACK');
 
     const nonUsFetch = vi.fn((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = readUrlInput(input);
       if (url.includes('geocoding-api')) {
         return Promise.resolve(
           new Response(
             JSON.stringify({
-              results: [
-                { name: 'Toronto', country_code: 'CA', latitude: 43.65, longitude: -79.38 },
-              ],
+              results: [{ name: 'Toronto', country_code: 'CA', latitude: 43.65, longitude: -79.38 }],
             }),
             { status: 200 },
           ),
@@ -238,7 +239,7 @@ describe('external data source verifiers', () => {
     expect(caRes.finding).toContain('Verified coordinates for Toronto');
 
     const nwsDownUsFetch = vi.fn((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = readUrlInput(input);
       if (url.includes('geocoding-api')) {
         return Promise.resolve(
           new Response(
@@ -252,9 +253,7 @@ describe('external data source verifiers', () => {
       if (url.includes('api.weather.gov')) {
         return Promise.resolve(new Response('{}', { status: 500 }));
       }
-      return Promise.resolve(
-        new Response(JSON.stringify({ current: { temperature_2m: 22 } }), { status: 200 }),
-      );
+      return Promise.resolve(new Response(JSON.stringify({ current: { temperature_2m: 22 } }), { status: 200 }));
     }) as unknown as typeof fetch;
     const partialWeather = await verifyLocationWeather({
       location: 'Austin, TX',
@@ -264,8 +263,61 @@ describe('external data source verifiers', () => {
     });
     expect(partialWeather.finding).toContain('No active NWS alerts returned');
 
+    const forecastThrowFetch = vi.fn((input: string | URL | Request) => {
+      const url = readUrlInput(input);
+      if (url.includes('geocoding-api')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ results: [{ name: 'Austin', country_code: 'US', latitude: 30.26, longitude: -97.74 }] }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes('api.open-meteo.com/v1/forecast')) {
+        return Promise.reject(new Error('Forecast timeout'));
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            features: [{ properties: { event: 'Flood Advisory' } }, { properties: {} }],
+          }),
+          { status: 200 },
+        ),
+      );
+    }) as unknown as typeof fetch;
+    const partialAfterForecastThrow = await verifyLocationWeather({
+      location: 'Austin, TX',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: forecastThrowFetch,
+    });
+    expect(partialAfterForecastThrow.finding).toContain('Flood Advisory');
+
+    const nullFeaturesFetch = vi.fn((input: string | URL | Request) => {
+      const url = readUrlInput(input);
+      if (url.includes('geocoding-api')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ results: [{ name: 'Austin', country_code: 'US', latitude: 30.26, longitude: -97.74 }] }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes('api.weather.gov')) {
+        return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ current: { temperature_2m: 20 } }), { status: 200 }));
+    }) as unknown as typeof fetch;
+    const nullFeaturesRes = await verifyLocationWeather({
+      location: 'Austin, TX',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: nullFeaturesFetch,
+    });
+    expect(nullFeaturesRes.finding).toContain('No active NWS alerts');
+
     const nwsThrowUsFetch = vi.fn((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = readUrlInput(input);
       if (url.includes('geocoding-api')) {
         return Promise.resolve(
           new Response(
@@ -279,9 +331,7 @@ describe('external data source verifiers', () => {
       if (url.includes('api.weather.gov')) {
         return Promise.reject(new Error('NWS connection reset'));
       }
-      return Promise.resolve(
-        new Response(JSON.stringify({ current: { temperature_2m: 22 } }), { status: 200 }),
-      );
+      return Promise.resolve(new Response(JSON.stringify({ current: { temperature_2m: 22 } }), { status: 200 }));
     }) as unknown as typeof fetch;
     const partialAfterNwsThrow = await verifyLocationWeather({
       location: 'Austin, TX',
@@ -368,9 +418,7 @@ describe('external data source verifiers', () => {
       drugName: 'Warfarin',
       timeoutMs: 1000,
       nowIso: '2026-11-28T00:00:00.000Z',
-      fetchFn: vi
-        .fn()
-        .mockResolvedValue(new Response(JSON.stringify({ results: 'corrupt' }), { status: 200 })),
+      fetchFn: vi.fn().mockResolvedValue(new Response(JSON.stringify({ results: 'corrupt' }), { status: 200 })),
     });
     expect(malformedFda.sourceType).toBe('UNAVAILABLE_FALLBACK');
     expect(malformedFda.verificationStatus).toBe('UNVERIFIED');
@@ -381,15 +429,13 @@ describe('external data source verifiers', () => {
       nowIso: '2026-11-28T00:00:00.000Z',
       fetchFn: vi
         .fn()
-        .mockResolvedValue(
-          new Response(JSON.stringify({ results: [{ latitude: 'bad' }] }), { status: 200 }),
-        ),
+        .mockResolvedValue(new Response(JSON.stringify({ results: [{ latitude: 'bad' }] }), { status: 200 })),
     });
     expect(malformedGeo.sourceType).toBe('UNAVAILABLE_FALLBACK');
     expect(malformedGeo.verificationStatus).toBe('UNVERIFIED');
 
     const malformedWeatherPayloadFetch = vi.fn((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = readUrlInput(input);
       if (url.includes('geocoding-api')) {
         return Promise.resolve(
           new Response(
@@ -401,13 +447,9 @@ describe('external data source verifiers', () => {
         );
       }
       if (url.includes('api.open-meteo.com/v1/forecast')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ current: { temperature_2m: 'NaN' } }), { status: 200 }),
-        );
+        return Promise.resolve(new Response(JSON.stringify({ current: { temperature_2m: 'NaN' } }), { status: 200 }));
       }
-      return Promise.resolve(
-        new Response(JSON.stringify({ features: 'corrupt-nws' }), { status: 200 }),
-      );
+      return Promise.resolve(new Response(JSON.stringify({ features: 'corrupt-nws' }), { status: 200 }));
     }) as unknown as typeof fetch;
 
     const degradedWeather = await verifyLocationWeather({

@@ -1,8 +1,4 @@
-import type {
-  EmergencyCategory,
-  EmergencyContact,
-  EmergencyPreScreenResult,
-} from '../models/normalized-triage-input';
+import type { EmergencyCategory, EmergencyContact, EmergencyPreScreenResult } from '../models/normalized-triage-input';
 
 interface RedFlagRule {
   readonly category: EmergencyCategory;
@@ -64,9 +60,7 @@ const RED_FLAG_RULES: readonly RedFlagRule[] = [
   },
   {
     category: 'ELECTRICAL_OR_GAS_HAZARD',
-    patterns: [
-      /\b(downed\s+power\s*line|sparking\s+wire|smell\s+gas|gas\s+leak|carbon\s+monoxide\s+alarm)\b/i,
-    ],
+    patterns: [/\b(downed\s+power\s*line|sparking\s+wire|smell\s+gas|gas\s+leak|carbon\s+monoxide\s+alarm)\b/i],
     reason: 'Immediate life-safety utility, electrical, or toxic gas hazard reported.',
     contact: CONTACT_911,
   },
@@ -81,9 +75,7 @@ const RED_FLAG_RULES: readonly RedFlagRule[] = [
   },
   {
     category: 'FLOOD_OR_ENTRAPMENT',
-    patterns: [
-      /\b(trapped\s+in\s+(car|vehicle|flood)|rising\s+flood\s*water|swept\s+away|car\s+submerged)\b/i,
-    ],
+    patterns: [/\b(trapped\s+in\s+(car|vehicle|flood)|rising\s+flood\s*water|swept\s+away|car\s+submerged)\b/i],
     reason: 'Active flood entrapment or severe transit life-safety hazard reported.',
     contact: CONTACT_911,
   },

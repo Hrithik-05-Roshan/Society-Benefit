@@ -11,9 +11,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "format": "prettier --write .",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
     "typecheck": "tsc --noEmit",
     "check:architecture": "depcruise src --config .dependency-cruiser.cjs",
     "check:unused": "knip",
@@ -27,7 +29,18 @@
     "test:live-smoke": "vitest run tests/contract/live-gemini.smoke.test.ts",
     "security:check": "npm audit --audit-level=high && node scripts/check-secrets.mjs",
     "perf:benchmark": "node scripts/benchmark-pipeline.mjs",
+    "prepare": "husky",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:architecture && npm run check:duplication && npm run check:complexity && npm run test:coverage",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run check:architecture && npm run check:unused && npm run check:duplication && npm run check:complexity && npm run test:coverage && npm run security:check && npm run build"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,md,json,yml,yaml}": [
+      "prettier --write"
+    ]
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -51,12 +64,15 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^5.0.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
     "dependency-cruiser": "^18.9.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
+    "husky": "^9.1.7",
     "jscpd": "^5.4.3",
     "jsdom": "^29.1.0",
     "knip": "^6.48.0",
+    "lint-staged": "^16.4.0",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createVerifiedActionPlan } from '@/domain/policies/action-policy';
-import {
-  verifyHazardAndCivicRules,
-  verifyMedicationCombinationRules,
-} from '@/domain/policies/clinical-hazard-rules';
+import { verifyHazardAndCivicRules, verifyMedicationCombinationRules } from '@/domain/policies/clinical-hazard-rules';
 import { detectImmediateRedFlags } from '@/domain/policies/emergency-prescreen';
 import { assessTriageRisk } from '@/domain/policies/risk-assessment';
 import { normalizeTriageInput } from '@/domain/services/normalize-input';
@@ -71,23 +68,21 @@ describe('detectImmediateRedFlags', () => {
     expect(anaphylaxis.matchedCategories).toEqual(['ANAPHYLAXIS_OR_AIRWAY']);
     expect(anaphylaxis.recommendedContacts.map((c) => c.number)).toEqual(['1-800-222-1222', '911']);
 
+    expect(detectImmediateRedFlags('Power shutoff tomorrow for home oxygen concentrator.').matchedCategories).toEqual([
+      'LIFE_SUPPORT_UTILITY_SHUTOFF',
+    ]);
     expect(
-      detectImmediateRedFlags('Power shutoff tomorrow for home oxygen concentrator.')
-        .matchedCategories,
+      detectImmediateRedFlags('48-hour power shutoff notice.\n\n[Voice]\nUses oxygen concentrator.').matchedCategories,
     ).toEqual(['LIFE_SUPPORT_UTILITY_SHUTOFF']);
-    expect(
-      detectImmediateRedFlags('48-hour power shutoff notice.\n\n[Voice]\nUses oxygen concentrator.')
-        .matchedCategories,
-    ).toEqual(['LIFE_SUPPORT_UTILITY_SHUTOFF']);
-    expect(
-      detectImmediateRedFlags('Downed power line sparking on oak street').matchedCategories,
-    ).toEqual(['ELECTRICAL_OR_GAS_HAZARD']);
+    expect(detectImmediateRedFlags('Downed power line sparking on oak street').matchedCategories).toEqual([
+      'ELECTRICAL_OR_GAS_HAZARD',
+    ]);
     expect(detectImmediateRedFlags('Car trapped in rising floodwater').matchedCategories).toEqual([
       'FLOOD_OR_ENTRAPMENT',
     ]);
-    expect(
-      detectImmediateRedFlags('Sudden facial droop and slurred speech').matchedCategories,
-    ).toEqual(['NEUROLOGICAL_STROKE']);
+    expect(detectImmediateRedFlags('Sudden facial droop and slurred speech').matchedCategories).toEqual([
+      'NEUROLOGICAL_STROKE',
+    ]);
 
     const benign = detectImmediateRedFlags('Mild seasonal allergies.');
     expect(benign.hasCriticalRedFlag).toBe(false);
@@ -104,26 +99,14 @@ describe('clinical and hazard verification rules', () => {
     expect(verifyMedicationCombinationRules([], 'took double tylenol', nowIso)).toEqual([]);
     expect(verifyMedicationCombinationRules(['  WARFARIN 5mg '], 'checkup', nowIso)).toEqual([]);
     expect(verifyMedicationCombinationRules(['Ibuprofen 400mg'], 'headache', nowIso)).toEqual([]);
-    expect(verifyMedicationCombinationRules(['Tylenol 500mg'], 'took one pill', nowIso)).toEqual(
-      [],
-    );
-    expect(
-      verifyMedicationCombinationRules(['Dexamethasone 4mg', 'Tylenol 500mg'], 'back pain', nowIso),
-    ).toEqual([]);
+    expect(verifyMedicationCombinationRules(['Tylenol 500mg'], 'took one pill', nowIso)).toEqual([]);
+    expect(verifyMedicationCombinationRules(['Dexamethasone 4mg', 'Tylenol 500mg'], 'back pain', nowIso)).toEqual([]);
 
-    const dupExcedrin = verifyMedicationCombinationRules(
-      ['Excedrin Migraine', 'Tylenol 500mg'],
-      'headache',
-      nowIso,
-    );
+    const dupExcedrin = verifyMedicationCombinationRules(['Excedrin Migraine', 'Tylenol 500mg'], 'headache', nowIso);
     expect(dupExcedrin).toHaveLength(1);
     expect(dupExcedrin[0]?.claimId).toBe('rule-med-apap');
 
-    const dupMention = verifyMedicationCombinationRules(
-      ['Tylenol'],
-      'took double dose of tylenol',
-      nowIso,
-    );
+    const dupMention = verifyMedicationCombinationRules(['Tylenol'], 'took double dose of tylenol', nowIso);
     expect(dupMention).toHaveLength(1);
     expect(dupMention[0]).toMatchObject({
       claimId: 'rule-med-apap',
@@ -223,18 +206,20 @@ describe('clinical and hazard verification rules', () => {
       nowIso,
     );
     expect(medUtility).toHaveLength(7);
-    expect(medUtility[0]?.finding).toContain('Medical-baseline');
-    expect(medUtility[0]?.conflicts).toEqual([]);
-    expect(medUtility[1]?.sourceId).toBe('rule-electrical-clearance-v1');
-    expect(medUtility[2]?.sourceId).toBe('rule-flood-safety-v1');
-    expect(medUtility[2]?.missingEvidence).toEqual([
-      'Exact cross-street or mile marker',
-      'Whether people are currently trapped',
+    const [r0, r1, r2, r3, r4, r5, r6] = medUtility;
+    expect(r0).toMatchObject({ finding: expect.stringContaining('Medical-baseline') as string, conflicts: [] });
+    expect(medUtility.slice(1)).toMatchObject([
+      { sourceId: 'rule-electrical-clearance-v1' },
+      {
+        sourceId: 'rule-flood-safety-v1',
+        missingEvidence: ['Exact cross-street or mile marker', 'Whether people are currently trapped'],
+      },
+      { sourceId: 'rule-flood-safety-v1' },
+      { sourceId: 'rule-electrical-clearance-v1' },
+      { sourceId: 'rule-flood-safety-v1' },
+      { sourceId: 'rule-electrical-clearance-v1' },
     ]);
-    expect(medUtility[3]?.sourceId).toBe('rule-flood-safety-v1');
-    expect(medUtility[4]?.sourceId).toBe('rule-electrical-clearance-v1');
-    expect(medUtility[5]?.sourceId).toBe('rule-flood-safety-v1');
-    expect(medUtility[6]?.sourceId).toBe('rule-electrical-clearance-v1');
+    expect(Boolean(r1 && r2 && r3 && r4 && r5 && r6)).toBe(true);
   });
 
   it('distinguishes negated life-support equipment phrases regardless of casing and spacing', () => {
@@ -347,9 +332,7 @@ describe('risk assessment across all 5 risk levels and edge boundaries', () => {
       evidenceRecords: [],
     });
     expect(vulnHazard.riskLevel).toBe('HIGH');
-    expect(vulnHazard.riskRationale).toContain(
-      'Time-sensitive deadline or hazard involves a vulnerable person.',
-    );
+    expect(vulnHazard.riskRationale).toContain('Time-sensitive deadline or hazard involves a vulnerable person.');
 
     const vulnAloneIsLow = assessTriageRisk({
       preScreen: cleanPre,
@@ -575,24 +558,24 @@ describe('createVerifiedActionPlan safety policy, epistemic ledger, and authoriz
       ['act-8', 8, 'IMMEDIATE_ESCALATION'],
       ['act-9', 9, 'SAFE_INFORMATIONAL'],
     ]);
-    expect(plan.evidenceRecords).toEqual(
-      expect.arrayContaining([expect.objectContaining({ claimId: 'ev-verified' })]),
-    );
+    expect(plan.evidenceRecords).toEqual(expect.arrayContaining([expect.objectContaining({ claimId: 'ev-verified' })]));
     expect(plan.evidenceRecords).toHaveLength(3);
   });
 
   it('populates emergency titles, blocked reasons, and evidence cross-references on actions', () => {
     const { plan } = buildFullSafetyPlan();
-    expect(plan.recommendedActions[0]?.title).toBe(
-      'Contact Emergency Services (Police / Fire / EMS) (911) immediately',
-    );
-    expect(plan.recommendedActions[0]?.guidance).toContain('Share your exact location');
-    expect(plan.recommendedActions[0]?.relatedEvidenceIds).toEqual([]);
-    expect(plan.recommendedActions[1]?.blockedReason).toContain('dosage changes');
-    expect(plan.recommendedActions[2]?.blockedReason).toContain('prescribing');
-    expect(plan.recommendedActions[3]?.blockedReason).toContain('flood');
-    expect(plan.recommendedActions[4]?.blockedReason).toContain('emergency escalation');
-    expect(plan.recommendedActions[5]?.relatedEvidenceIds).toContain('ev-verified');
+    expect(plan.recommendedActions.slice(0, 6)).toMatchObject([
+      {
+        title: 'Contact Emergency Services (Police / Fire / EMS) (911) immediately',
+        guidance: expect.stringContaining('Share your exact location') as string,
+        relatedEvidenceIds: [],
+      },
+      { blockedReason: expect.stringContaining('dosage changes') as string },
+      { blockedReason: expect.stringContaining('prescribing') as string },
+      { blockedReason: expect.stringContaining('flood') as string },
+      { blockedReason: expect.stringContaining('emergency escalation') as string },
+      { relatedEvidenceIds: expect.arrayContaining(['ev-verified']) as string[] },
+    ]);
   });
 
   it('blocks additional unsafe dosage, flood-entry, and wire-contact drafts and joins multi-modality refs', () => {

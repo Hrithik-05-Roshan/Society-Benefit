@@ -34,11 +34,9 @@ export const TriageRequestSchema = z
     clarifications: z.string().max(MAX_CLARIFICATION_LENGTH).optional(),
     isSyntheticDemo: z.boolean().default(false),
   })
+  .strict()
   .refine(
-    (data) =>
-      data.rawText.trim().length > 0 ||
-      data.voiceTranscript.trim().length > 0 ||
-      data.attachments.length > 0,
+    (data) => data.rawText.trim().length > 0 || data.voiceTranscript.trim().length > 0 || data.attachments.length > 0,
     {
       error: 'Provide at least text notes, a voice transcript, or a supported attachment.',
     },

@@ -39,16 +39,11 @@ function EpistemicRow(props: { readonly item: EpistemicItem }) {
 
 export function EpistemicSection(props: { readonly items: readonly EpistemicItem[] }) {
   const [filter, setFilter] = useState<FilterBucket>('ALL');
-  const visibleItems =
-    filter === 'ALL' ? props.items : props.items.filter((item) => item.bucket === filter);
+  const visibleItems = filter === 'ALL' ? props.items : props.items.filter((item) => item.bucket === filter);
 
   return (
     <div className="space-y-3">
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="Filter provenance by certainty category"
-      >
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter provenance by certainty category">
         {(Object.keys(BUCKET_LABELS) as FilterBucket[]).map((bucket) => (
           <button
             key={bucket}

@@ -8,13 +8,7 @@ const DomainCategorySchema = z.enum([
   'crisis_support',
 ]);
 
-const ClaimKindSchema = z.enum([
-  'medication',
-  'symptom',
-  'weather_location',
-  'hazard',
-  'utility_notice',
-]);
+const ClaimKindSchema = z.enum(['medication', 'symptom', 'weather_location', 'hazard', 'utility_notice']);
 
 const ExtractionClaimSchema = z.object({
   id: z.string().min(1).max(64),
@@ -26,12 +20,7 @@ const ExtractionClaimSchema = z.object({
 const ModelDraftActionSchema = z.object({
   title: z.string().min(1).max(160),
   rationale: z.string().min(1).max(400),
-  category: z.enum([
-    'emergency_escalation',
-    'verification_needed',
-    'preparatory_step',
-    'restricted_medical_advice',
-  ]),
+  category: z.enum(['emergency_escalation', 'verification_needed', 'preparatory_step', 'restricted_medical_advice']),
   requiresConfirmation: z.boolean(),
 });
 

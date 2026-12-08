@@ -1,0 +1,28 @@
+.nf-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+.nf-card {
+  max-width: 34rem;
+  width: 100%;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-card);
+  background-color: var(--bg-surface);
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 14px 30px -18px rgba(13, 13, 13, 0.25);
+}
+
+.nf-code {
+  font-family: var(--font-serif);
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--ink-primary);
+}
+

@@ -1,21 +1,11 @@
-import type {
-  NormalizedTriageInput,
-  VerifiedAttachment,
-} from '@/domain/models/normalized-triage-input';
+import type { NormalizedTriageInput, VerifiedAttachment } from '@/domain/models/normalized-triage-input';
 import { createVerifiedActionPlan } from '@/domain/policies/action-policy';
-import {
-  verifyHazardAndCivicRules,
-  verifyMedicationCombinationRules,
-} from '@/domain/policies/clinical-hazard-rules';
+import { verifyHazardAndCivicRules, verifyMedicationCombinationRules } from '@/domain/policies/clinical-hazard-rules';
 import { detectImmediateRedFlags } from '@/domain/policies/emergency-prescreen';
 import { assessTriageRisk } from '@/domain/policies/risk-assessment';
 import { normalizeTriageInput } from '@/domain/services/normalize-input';
 import { AppError } from '@/shared/errors/app-error';
-import {
-  MAX_ATTACHMENT_MB,
-  SUPPORTED_FORMAT_LABEL,
-  type SupportedMimeType,
-} from '@/shared/validation/constants';
+import { MAX_ATTACHMENT_MB, SUPPORTED_FORMAT_LABEL, type SupportedMimeType } from '@/shared/validation/constants';
 import { decodeAndVerifyAttachmentSignature } from '@/shared/validation/file-signature';
 import { TriageRequestSchema } from '@/shared/validation/triage-input-schema';
 import type { GeminiExtraction } from '@/shared/validation/triage-output-schema';
@@ -59,13 +49,17 @@ function validateAndDecodeAttachments(
 function parseAndNormalize(rawBody: unknown, requestId: string): NormalizedTriageInput {
   const parsedRequest = TriageRequestSchema.safeParse(rawBody);
   if (!parsedRequest.success) {
+    const details = parsedRequest.error.issues.slice(0, 12).map((issue) => ({
+      path: issue.path.length > 0 ? issue.path.join('.') : 'body',
+      message: issue.message,
+    }));
     throw new AppError({
       code: 'INVALID_INPUT',
       httpStatus: 400,
       userMessage: parsedRequest.error.issues[0]?.message ?? 'Invalid triage request payload.',
-      recoveryGuidance:
-        'Enter text, record voice input, or attach a supported file before submitting.',
+      recoveryGuidance: 'Enter text, record voice input, or attach a supported file before submitting.',
       retryable: false,
+      details,
     });
   }
   return normalizeTriageInput({
@@ -89,11 +83,7 @@ async function gatherVerificationEvidence(params: {
       params.normalized.combinedUserNarrative,
       nowIso,
     ),
-    ...verifyHazardAndCivicRules(
-      params.extraction.claimsToVerify,
-      params.normalized.combinedUserNarrative,
-      nowIso,
-    ),
+    ...verifyHazardAndCivicRules(params.extraction.claimsToVerify, params.normalized.combinedUserNarrative, nowIso),
   ];
 
   const locations = [

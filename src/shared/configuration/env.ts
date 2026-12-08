@@ -47,8 +47,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
 
   return {
     nodeEnv: parsed.NODE_ENV,
-    geminiApiKey:
-      parsed.GEMINI_API_KEY && parsed.GEMINI_API_KEY.length > 0 ? parsed.GEMINI_API_KEY : undefined,
+    geminiApiKey: parsed.GEMINI_API_KEY && parsed.GEMINI_API_KEY.length > 0 ? parsed.GEMINI_API_KEY : undefined,
     geminiModel: parsed.GEMINI_MODEL,
     geminiTimeoutMs: parsed.GEMINI_TIMEOUT_MS,
     geminiMaxOutputTokens: parsed.GEMINI_MAX_OUTPUT_TOKENS,

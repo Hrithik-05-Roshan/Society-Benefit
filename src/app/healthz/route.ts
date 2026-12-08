@@ -1,0 +1,20 @@
+import { NextResponse } from 'next/server';
+import { loadServerConfig } from '@/shared/configuration/env';
+
+export function GET(): NextResponse {
+  const config = loadServerConfig();
+  return NextResponse.json(
+    {
+      status: 'ok',
+      service: 'civicbridge',
+      geminiConfigured: Boolean(config.geminiApiKey),
+      liveVerificationEnabled: config.liveVerificationEnabled,
+      testFixtureMode: config.testFixtureMode,
+    },
+    {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' },
+    },
+  );
+}
+

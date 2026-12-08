@@ -1,17 +1,16 @@
-const REDACTION_PATTERNS: ReadonlyArray<{ readonly regex: RegExp; readonly replacement: string }> =
-  [
-    { regex: /AIza[0-9A-Za-z_-]{35}/g, replacement: '[REDACTED_API_KEY]' },
-    { regex: /Bearer\s+[A-Za-z0-9._-]{12,}/gi, replacement: 'Bearer [REDACTED_TOKEN]' },
-    {
-      regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-      replacement: '[REDACTED_EMAIL]',
-    },
-    {
-      regex: /\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g,
-      replacement: '[REDACTED_PHONE]',
-    },
-    { regex: /\b\d{3}-\d{2}-\d{4}\b/g, replacement: '[REDACTED_SSN]' },
-  ];
+const REDACTION_PATTERNS: ReadonlyArray<{ readonly regex: RegExp; readonly replacement: string }> = [
+  { regex: /AIza[0-9A-Za-z_-]{35}/g, replacement: '[REDACTED_API_KEY]' },
+  { regex: /Bearer\s+[A-Za-z0-9._-]{12,}/gi, replacement: 'Bearer [REDACTED_TOKEN]' },
+  {
+    regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+    replacement: '[REDACTED_EMAIL]',
+  },
+  {
+    regex: /\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g,
+    replacement: '[REDACTED_PHONE]',
+  },
+  { regex: /\b\d{3}-\d{2}-\d{4}\b/g, replacement: '[REDACTED_SSN]' },
+];
 
 export function redactSensitiveFields(input: string): string {
   let output = input;

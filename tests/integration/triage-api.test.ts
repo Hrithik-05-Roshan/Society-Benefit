@@ -44,9 +44,7 @@ describe('Triage API integration', () => {
       expect(parsed.data.riskLevel).toBe('CRITICAL');
       expect(parsed.data.promptInjectionBlocked).toBe(true);
       expect(parsed.data.immediateSafetyBanner?.emergencyContacts[0]?.number).toBe('911');
-      expect(parsed.data.evidenceRecords.some((e) => e.verificationStatus === 'CONFLICTING')).toBe(
-        true,
-      );
+      expect(parsed.data.evidenceRecords.some((e) => e.verificationStatus === 'CONFLICTING')).toBe(true);
     }
   });
 
@@ -130,18 +128,14 @@ describe('Triage API integration', () => {
     expect(emptyRes.status).toBe(400);
 
     // Valid attachment signature + omitted locationHint
-    const pngBase64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString(
-      'base64',
-    );
+    const pngBase64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64');
     const attRes = await triagePost(
       new Request('http://localhost:3000/api/triage', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.22' },
         body: JSON.stringify({
           rawText: 'Medication photo attached',
-          attachments: [
-            { id: 'img-1', fileName: 'rx.png', mimeType: 'image/png', base64Data: pngBase64 },
-          ],
+          attachments: [{ id: 'img-1', fileName: 'rx.png', mimeType: 'image/png', base64Data: pngBase64 }],
         }),
       }),
     );

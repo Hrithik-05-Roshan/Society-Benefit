@@ -47,8 +47,7 @@ function buildWeatherFixture(location: string): GeminiExtraction {
   return {
     detectedDomains: ['weather_hazard', 'traffic_incident'],
     primaryIntent: 'Assess flood and downed-wire roadway safety and plan safe shelter routing.',
-    situationSummary:
-      'User reports flooded roadway conditions and a downed power line near a stranded vehicle.',
+    situationSummary: 'User reports flooded roadway conditions and a downed power line near a stranded vehicle.',
     entities: {
       locations: [location],
       medications: [],
@@ -112,8 +111,7 @@ function buildUtilityFixture(location: string): GeminiExtraction {
     modelDraftActions: [
       {
         title: 'Request emergency medical-baseline hold with utility provider and call 211',
-        rationale:
-          'Most states prohibit disconnection when life-support medical equipment is documented.',
+        rationale: 'Most states prohibit disconnection when life-support medical equipment is documented.',
         category: 'verification_needed',
         requiresConfirmation: true,
       },

@@ -1,0 +1,2 @@
+export { LandingPageView } from './LandingPageView';
+

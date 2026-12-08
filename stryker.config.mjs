@@ -10,6 +10,7 @@ const config = {
     'src/domain/policies/risk-assessment.ts',
     'src/domain/policies/clinical-hazard-rules.ts',
     'src/domain/policies/action-policy.ts',
+    'src/domain/policies/safety-grounding.ts',
   ],
   thresholds: {
     high: 90,

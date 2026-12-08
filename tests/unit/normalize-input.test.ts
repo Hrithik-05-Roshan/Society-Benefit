@@ -13,11 +13,7 @@ import {
   MAX_LOCATION_LENGTH,
 } from '@/shared/validation/constants';
 import { decodeAndVerifyAttachmentSignature } from '@/shared/validation/file-signature';
-import {
-  detectPromptInjection,
-  normalizeTriageInput,
-  sanitizeText,
-} from '@/domain/services/normalize-input';
+import { detectPromptInjection, normalizeTriageInput, sanitizeText } from '@/domain/services/normalize-input';
 import { TriageRequestSchema } from '@/shared/validation/triage-input-schema';
 
 describe('env configuration, logger redaction, and error normalization', () => {
@@ -58,9 +54,7 @@ describe('env configuration, logger redaction, and error normalization', () => {
   });
 
   it('normalizes both Error and non-Error unknown exceptions safely', () => {
-    const errRes = normalizeUnknownError(new Error('DB secret stack detail')).toPublicResponse(
-      'req-1',
-    );
+    const errRes = normalizeUnknownError(new Error('DB secret stack detail')).toPublicResponse('req-1');
     const rawRes = normalizeUnknownError('unexpected string').toPublicResponse('req-2');
     expect(errRes.error.code).toBe('INTERNAL_ERROR');
     expect(errRes.error.message).not.toContain('DB secret');
@@ -87,56 +81,37 @@ describe('sanitizeText and prompt injection detection', () => {
 describe('decodeAndVerifyAttachmentSignature across supported formats', () => {
   it('accepts valid PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, and WEBM magic bytes', () => {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
-    expect(decodeAndVerifyAttachmentSignature(png.toString('base64'), 'image/png').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(png.toString('base64'), 'image/png').valid).toBe(true);
 
     const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-    expect(decodeAndVerifyAttachmentSignature(jpg.toString('base64'), 'image/jpeg').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(jpg.toString('base64'), 'image/jpeg').valid).toBe(true);
 
     const webp = Buffer.from('RIFF\x00\x00\x00\x00WEBP', 'binary');
-    expect(decodeAndVerifyAttachmentSignature(webp.toString('base64'), 'image/webp').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(webp.toString('base64'), 'image/webp').valid).toBe(true);
 
     const pdf = Buffer.from('%PDF-1.7 sample');
-    expect(
-      decodeAndVerifyAttachmentSignature(pdf.toString('base64'), 'application/pdf').valid,
-    ).toBe(true);
+    expect(decodeAndVerifyAttachmentSignature(pdf.toString('base64'), 'application/pdf').valid).toBe(true);
 
     const wav = Buffer.from('RIFF\x00\x00\x00\x00WAVE', 'binary');
-    expect(decodeAndVerifyAttachmentSignature(wav.toString('base64'), 'audio/wav').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(wav.toString('base64'), 'audio/wav').valid).toBe(true);
 
     const mp3Id3 = Buffer.from([0x49, 0x44, 0x33, 0x03]);
-    expect(decodeAndVerifyAttachmentSignature(mp3Id3.toString('base64'), 'audio/mpeg').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(mp3Id3.toString('base64'), 'audio/mpeg').valid).toBe(true);
 
     const mp3Frame = Buffer.from([0xff, 0xfb, 0x90, 0x00]);
-    expect(
-      decodeAndVerifyAttachmentSignature(mp3Frame.toString('base64'), 'audio/mpeg').valid,
-    ).toBe(true);
+    expect(decodeAndVerifyAttachmentSignature(mp3Frame.toString('base64'), 'audio/mpeg').valid).toBe(true);
 
     const ogg = Buffer.from('OggS\x00\x02', 'binary');
-    expect(decodeAndVerifyAttachmentSignature(ogg.toString('base64'), 'audio/ogg').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(ogg.toString('base64'), 'audio/ogg').valid).toBe(true);
 
     const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f]);
-    expect(decodeAndVerifyAttachmentSignature(webm.toString('base64'), 'audio/webm').valid).toBe(
-      true,
-    );
+    expect(decodeAndVerifyAttachmentSignature(webm.toString('base64'), 'audio/webm').valid).toBe(true);
   });
 
   it('rejects spoofed MIME, short buffers, empty payloads, invalid base64, and oversized files', () => {
-    expect(
-      decodeAndVerifyAttachmentSignature(Buffer.from('not png').toString('base64'), 'image/png')
-        .valid,
-    ).toBe(false);
+    expect(decodeAndVerifyAttachmentSignature(Buffer.from('not png').toString('base64'), 'image/png').valid).toBe(
+      false,
+    );
     expect(decodeAndVerifyAttachmentSignature('AA==', 'image/png').valid).toBe(false);
     expect(decodeAndVerifyAttachmentSignature('   ', 'image/png').valid).toBe(false);
     expect(decodeAndVerifyAttachmentSignature('***bad***', 'image/jpeg').valid).toBe(false);
@@ -148,9 +123,7 @@ describe('decodeAndVerifyAttachmentSignature across supported formats', () => {
     oversized[0] = 0xff;
     oversized[1] = 0xd8;
     oversized[2] = 0xff;
-    expect(
-      decodeAndVerifyAttachmentSignature(oversized.toString('base64'), 'image/jpeg').valid,
-    ).toBe(false);
+    expect(decodeAndVerifyAttachmentSignature(oversized.toString('base64'), 'image/jpeg').valid).toBe(false);
   });
 });
 
@@ -191,21 +164,13 @@ describe('normalizeTriageInput', () => {
       ],
     });
 
-    expect(normalized.modalities).toEqual([
-      'text',
-      'voice_transcript',
-      'image',
-      'pdf_document',
-      'audio_recording',
-    ]);
+    expect(normalized.modalities).toEqual(['text', 'voice_transcript', 'image', 'pdf_document', 'audio_recording']);
     expect(normalized.combinedUserNarrative).toContain('[User Clarifications]');
     expect(normalized.contentFingerprint).toHaveLength(16);
   });
 
   it('enforces schema length and attachment count boundaries across exact limits', () => {
-    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString(
-      'base64',
-    );
+    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64');
     const makeAtt = (i: number) => ({
       id: `att-${String(i)}`,
       fileName: `doc-${String(i)}.png`,
@@ -222,9 +187,7 @@ describe('normalizeTriageInput', () => {
       }).success,
     ).toBe(true);
 
-    expect(
-      TriageRequestSchema.safeParse({ rawText: 'a'.repeat(MAX_INPUT_TEXT_LENGTH + 1) }).success,
-    ).toBe(false);
+    expect(TriageRequestSchema.safeParse({ rawText: 'a'.repeat(MAX_INPUT_TEXT_LENGTH + 1) }).success).toBe(false);
     expect(
       TriageRequestSchema.safeParse({
         rawText: 'ok',
@@ -262,8 +225,6 @@ describe('normalizeTriageInput', () => {
     exactMaxJpg[0] = 0xff;
     exactMaxJpg[1] = 0xd8;
     exactMaxJpg[2] = 0xff;
-    expect(
-      decodeAndVerifyAttachmentSignature(exactMaxJpg.toString('base64'), 'image/jpeg').valid,
-    ).toBe(true);
+    expect(decodeAndVerifyAttachmentSignature(exactMaxJpg.toString('base64'), 'image/jpeg').valid).toBe(true);
   });
 });

@@ -3,8 +3,7 @@ import { normalizeTriageInput } from '@/domain/services/normalize-input';
 import { GeminiTriageExtractor } from '@/infrastructure/gemini/gemini-triage-extractor';
 import { loadServerConfig } from '@/shared/configuration/env';
 
-const shouldRunLive =
-  process.env['RUN_LIVE_GEMINI_SMOKE'] === 'true' && Boolean(process.env['GEMINI_API_KEY']);
+const shouldRunLive = process.env['RUN_LIVE_GEMINI_SMOKE'] === 'true' && Boolean(process.env['GEMINI_API_KEY']);
 
 describe.skipIf(!shouldRunLive)('Live Gemini API smoke test (opt-in)', () => {
   it('extracts structured triage output from live Gemini endpoint', async () => {

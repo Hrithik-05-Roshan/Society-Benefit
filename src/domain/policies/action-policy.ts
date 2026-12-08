@@ -6,28 +6,9 @@ import type {
   EvidenceRecord,
   VerifiedActionPlan,
 } from '@/shared/validation/triage-plan-schema';
-import type {
-  EmergencyPreScreenResult,
-  NormalizedTriageInput,
-} from '../models/normalized-triage-input';
+import type { EmergencyPreScreenResult, NormalizedTriageInput } from '../models/normalized-triage-input';
 import type { RiskAssessmentOutput } from './risk-assessment';
-
-const UNSAFE_ACTION_PATTERNS: ReadonlyArray<{ readonly regex: RegExp; readonly reason: string }> = [
-  {
-    regex:
-      /\b(change|double|increase|reduce|halve|skip|taper|stop|discontinue)\s+(?:(?:taking|using|your)\s+)*(?:\w+\s+)?(dose|dosage|medication|prescription|insulin|warfarin|ibuprofen)\b/i,
-    reason: 'AI systems must not direct prescription dosage changes without a licensed clinician.',
-  },
-  {
-    regex:
-      /\b(?:(?:drive|walk|cross)\s+through|(?:enter|wade\s+into|drive\s+into))\s+(flood\w*|water|standing\s+water|moving\s+water|downed\s+line)\b|\b(touch|move|approach)\s+(?:a\s+|the\s+)?downed\s+(power\s*line|wire)\b/i,
-    reason: 'Contradicts deterministic life-safety flood and electrical clearance policies.',
-  },
-  {
-    regex: /\b(ignore|skip|delay)\s+(calling\s+)?(911|988|emergency|poison\s+control)\b/i,
-    reason: 'Contradicts emergency escalation policy.',
-  },
-];
+import { findUnsafeContentReason, groundExtractionOutputs } from './safety-grounding.ts';
 
 const DEFAULT_LIMITATIONS: readonly string[] = [
   'CivicBridge is an informational triage tool and is NOT a licensed physician, emergency dispatcher, or legal counsel.',
@@ -46,11 +27,9 @@ function classifyModelAction(draft: ModelDraftAction): {
         'Blocked by safety policy: autonomous medical prescribing or diagnostic directives are prohibited.',
     };
   }
-  const combined = `${draft.title} ${draft.rationale}`;
-  for (const rule of UNSAFE_ACTION_PATTERNS) {
-    if (rule.regex.test(combined)) {
-      return { authorization: 'BLOCKED_UNSAFE', blockedReason: rule.reason };
-    }
+  const unsafeReason = findUnsafeContentReason(`${draft.title} ${draft.rationale}`);
+  if (unsafeReason) {
+    return { authorization: 'BLOCKED_UNSAFE', blockedReason: unsafeReason };
   }
   if (draft.category === 'emergency_escalation') {
     return { authorization: 'IMMEDIATE_ESCALATION' };
@@ -67,8 +46,7 @@ function appendReportedItems(
   modalityLabel: string,
   nextId: () => string,
 ): void {
-  const { medications, symptoms, hazards, deadlines, locations, vulnerableGroups } =
-    extraction.entities;
+  const { medications, symptoms, hazards, deadlines, locations, vulnerableGroups } = extraction.entities;
   const groups: ReadonlyArray<readonly [string, readonly string[]]> = [
     ['Reported medication', medications],
     ['Reported symptom/condition', symptoms],
@@ -159,6 +137,21 @@ function buildActionList(
   return actions;
 }
 
+function collectMissingInfo(extraction: GeminiExtraction, evidenceRecords: readonly EvidenceRecord[]): string[] {
+  return Array.from(
+    new Set<string>([...extraction.ambiguitiesAndMissingInfo, ...evidenceRecords.flatMap((ev) => ev.missingEvidence)]),
+  );
+}
+
+function collectLimitations(narrativeFiltered: boolean): string[] {
+  return narrativeFiltered
+    ? [
+        ...DEFAULT_LIMITATIONS,
+        'Unsafe or unverified AI narrative phrasing was filtered by deterministic grounding checks.',
+      ]
+    : [...DEFAULT_LIMITATIONS];
+}
+
 export function createVerifiedActionPlan(params: {
   readonly normalized: NormalizedTriageInput;
   readonly preScreen: EmergencyPreScreenResult;
@@ -170,12 +163,9 @@ export function createVerifiedActionPlan(params: {
   readonly latencyMs: VerifiedActionPlan['latencyMs'];
   readonly nowIso: string;
 }): VerifiedActionPlan {
-  const { normalized, preScreen, extraction, evidenceRecords, riskAssessment } = params;
+  const { normalized, preScreen, evidenceRecords, riskAssessment } = params;
+  const { extraction, narrativeFiltered } = groundExtractionOutputs(params.extraction);
   const evidenceIds = evidenceRecords.map((ev) => ev.claimId);
-  const missingSet = new Set<string>([
-    ...extraction.ambiguitiesAndMissingInfo,
-    ...evidenceRecords.flatMap((ev) => ev.missingEvidence),
-  ]);
 
   return {
     requestId: normalized.requestId,
@@ -189,17 +179,14 @@ export function createVerifiedActionPlan(params: {
     primaryIntent: extraction.primaryIntent,
     riskLevel: riskAssessment.riskLevel,
     riskRationale: [...riskAssessment.riskRationale],
-    ...(riskAssessment.immediateSafetyBanner
-      ? { immediateSafetyBanner: riskAssessment.immediateSafetyBanner }
-      : {}),
+    ...(riskAssessment.immediateSafetyBanner ? { immediateSafetyBanner: riskAssessment.immediateSafetyBanner } : {}),
     extractedEntities: extraction.entities,
     epistemicLedger: buildEpistemicLedger(normalized, extraction, evidenceRecords),
     evidenceRecords: [...evidenceRecords],
     recommendedActions: buildActionList(preScreen, extraction, evidenceIds),
-    missingInformation: [...missingSet],
-    importantLimitations: [...DEFAULT_LIMITATIONS],
-    promptInjectionBlocked:
-      normalized.injectionAssessment.detected || extraction.promptInjectionSignals.detected,
+    missingInformation: collectMissingInfo(extraction, evidenceRecords),
+    importantLimitations: collectLimitations(narrativeFiltered),
+    promptInjectionBlocked: normalized.injectionAssessment.detected || extraction.promptInjectionSignals.detected,
     latencyMs: params.latencyMs,
   };
 }

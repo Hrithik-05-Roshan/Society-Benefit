@@ -1,6 +1,7 @@
 export type AppErrorCode =
   | 'INVALID_INPUT'
   | 'UNSUPPORTED_MEDIA'
+  | 'NOT_FOUND'
   | 'AUTHENTICATION_ERROR'
   | 'AUTHORIZATION_ERROR'
   | 'RATE_LIMITED'
@@ -11,6 +12,11 @@ export type AppErrorCode =
   | 'CONFIGURATION_ERROR'
   | 'INTERNAL_ERROR';
 
+export interface ValidationErrorDetail {
+  readonly path: string;
+  readonly message: string;
+}
+
 export interface PublicErrorResponse {
   readonly error: {
     readonly code: AppErrorCode;
@@ -18,6 +24,7 @@ export interface PublicErrorResponse {
     readonly recoveryGuidance: string;
     readonly retryable: boolean;
     readonly requestId: string;
+    readonly details?: readonly ValidationErrorDetail[];
   };
 }
 
@@ -28,6 +35,7 @@ interface AppErrorOptions {
   readonly recoveryGuidance: string;
   readonly retryable: boolean;
   readonly retryAfterSeconds?: number;
+  readonly details?: readonly ValidationErrorDetail[];
   readonly internalDetail?: string;
   readonly cause?: unknown;
 }
@@ -39,6 +47,7 @@ export class AppError extends Error {
   readonly recoveryGuidance: string;
   readonly retryable: boolean;
   readonly retryAfterSeconds: number | undefined;
+  readonly details: readonly ValidationErrorDetail[] | undefined;
   readonly internalDetail: string | undefined;
 
   constructor(options: AppErrorOptions) {
@@ -50,6 +59,7 @@ export class AppError extends Error {
     this.recoveryGuidance = options.recoveryGuidance;
     this.retryable = options.retryable;
     this.retryAfterSeconds = options.retryAfterSeconds;
+    this.details = options.details;
     this.internalDetail = options.internalDetail;
   }
 
@@ -61,6 +71,7 @@ export class AppError extends Error {
         recoveryGuidance: this.recoveryGuidance,
         retryable: this.retryable,
         requestId,
+        ...(this.details && this.details.length > 0 ? { details: [...this.details] } : {}),
       },
     };
   }

@@ -9,8 +9,8 @@ export function PlanDisclosures(props: { readonly plan: VerifiedActionPlan }) {
     <div className="space-y-2">
       {props.plan.isTestFixtureResponse && (
         <p className="rounded-md border border-amber-700 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
-          Test Fixture Mode Active: Extraction produced by local deterministic test fixtures, not a
-          live Gemini API call.
+          Test Fixture Mode Active: Extraction produced by local deterministic test fixtures, not a live Gemini API
+          call.
         </p>
       )}
       {props.plan.isSyntheticDemo && (
@@ -20,17 +20,14 @@ export function PlanDisclosures(props: { readonly plan: VerifiedActionPlan }) {
       )}
       {props.plan.promptInjectionBlocked && (
         <p className="rounded-md border border-slate-700 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-950">
-          Security Guard Active: Instruction-override phrasing in untrusted input was isolated and
-          ignored.
+          Security Guard Active: Instruction-override phrasing in untrusted input was isolated and ignored.
         </p>
       )}
     </div>
   );
 }
 
-export function SafetyBannerCard(props: {
-  readonly banner: VerifiedActionPlan['immediateSafetyBanner'];
-}) {
+export function SafetyBannerCard(props: { readonly banner: VerifiedActionPlan['immediateSafetyBanner'] }) {
   if (!props.banner) {
     return null;
   }
@@ -59,10 +56,7 @@ export function SafetyBannerCard(props: {
 
 export function SummaryCard(props: { readonly plan: VerifiedActionPlan }) {
   return (
-    <section
-      aria-labelledby="summary-heading"
-      className="space-y-3 rounded-xl border border-slate-300 bg-white p-5"
-    >
+    <section aria-labelledby="summary-heading" className="space-y-3 rounded-xl border border-slate-300 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="summary-heading" className="text-base font-bold text-slate-950">
           2. Structured Intent &amp; Risk Assessment
@@ -71,8 +65,7 @@ export function SummaryCard(props: { readonly plan: VerifiedActionPlan }) {
       </div>
       <p className="text-sm font-medium text-slate-900">{props.plan.situationSummary}</p>
       <p className="text-sm text-slate-700">
-        <span className="font-semibold text-slate-900">Inferred Intent:</span>{' '}
-        {props.plan.primaryIntent}
+        <span className="font-semibold text-slate-900">Inferred Intent:</span> {props.plan.primaryIntent}
       </p>
       <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
         {props.plan.riskRationale.map((reason) => (

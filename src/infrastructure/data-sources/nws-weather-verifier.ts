@@ -38,18 +38,11 @@ function buildWeatherFallback(location: string, nowIso: string, reason: string):
     freshnessStatus: 'UNAVAILABLE',
     finding: reason,
     conflicts: [],
-    missingEvidence: [
-      'Live weather alert feed unavailable; verify local radio/NWS alerts directly.',
-    ],
+    missingEvidence: ['Live weather alert feed unavailable; verify local radio/NWS alerts directly.'],
   };
 }
 
-async function fetchNwsAlerts(
-  lat: number,
-  lon: number,
-  signal: AbortSignal,
-  fetcher: typeof fetch,
-): Promise<string[]> {
+async function fetchNwsAlerts(lat: number, lon: number, signal: AbortSignal, fetcher: typeof fetch): Promise<string[]> {
   const url = `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`;
   const outcome = await fetchValidatedJson({
     url,
@@ -88,6 +81,21 @@ async function safeFetchForecast(
   }
 }
 
+function formatCurrentConditions(placeName: string, current: OpenMeteoForecastResponse['current']): string {
+  if (!current || current.temperature_2m === undefined || current.temperature_2m === null) {
+    return `Verified coordinates for ${placeName}.`;
+  }
+  const wind = current.wind_speed_10m ?? 0;
+  const precip = current.precipitation ?? 0;
+  return `Current conditions near ${placeName}: ${String(current.temperature_2m)}°C, wind ${String(wind)} km/h, precip ${String(precip)} mm.`;
+}
+
+function formatNwsAlertsSummary(nwsAlerts: readonly string[]): string {
+  return nwsAlerts.length > 0
+    ? ` Active NWS alerts: ${nwsAlerts.join(' | ')}`
+    : ' No active NWS alerts returned at coordinates.';
+}
+
 async function fetchConditionsSummary(
   place: GeocodedPlace,
   signal: AbortSignal,
@@ -101,16 +109,7 @@ async function fetchConditionsSummary(
       : Promise.resolve([]),
   ]);
 
-  const temp = forecastData.current?.temperature_2m;
-  const conditions =
-    temp !== undefined && temp !== null
-      ? `Current conditions near ${place.name}: ${String(temp)}°C, wind ${String(forecastData.current?.wind_speed_10m ?? 0)} km/h, precip ${String(forecastData.current?.precipitation ?? 0)} mm.`
-      : `Verified coordinates for ${place.name}.`;
-  const alerts =
-    nwsAlerts.length > 0
-      ? ` Active NWS alerts: ${nwsAlerts.join(' | ')}`
-      : ' No active NWS alerts returned at coordinates.';
-  return `${conditions}${alerts}`;
+  return `${formatCurrentConditions(place.name, forecastData.current)}${formatNwsAlertsSummary(nwsAlerts)}`;
 }
 
 async function lookupWeatherRecord(
@@ -136,11 +135,7 @@ async function lookupWeatherRecord(
   }
   const place = outcome.data.results?.[0];
   if (!place) {
-    return buildWeatherFallback(
-      cleanLocation,
-      nowIso,
-      `No geographic match found for "${cleanLocation}".`,
-    );
+    return buildWeatherFallback(cleanLocation, nowIso, `No geographic match found for "${cleanLocation}".`);
   }
   const finding = await fetchConditionsSummary(place, signal, fetcher);
   return {
@@ -168,22 +163,12 @@ export async function verifyLocationWeather(params: {
 }): Promise<EvidenceRecord> {
   const cleanLocation = sanitizeLocation(params.location);
   if (cleanLocation.replace(/[^a-zA-Z0-9]/g, '').length < 2) {
-    return buildWeatherFallback(
-      params.location,
-      params.nowIso,
-      'Location string insufficient for geocoding.',
-    );
+    return buildWeatherFallback(params.location, params.nowIso, 'Location string insufficient for geocoding.');
   }
 
   const signal = createCombinedSignal(params.timeoutMs, params.signal);
   try {
-    return await lookupWeatherRecord(
-      cleanLocation,
-      params.location,
-      params.nowIso,
-      signal,
-      params.fetchFn ?? fetch,
-    );
+    return await lookupWeatherRecord(cleanLocation, params.location, params.nowIso, signal, params.fetchFn ?? fetch);
   } catch {
     return buildWeatherFallback(
       cleanLocation,

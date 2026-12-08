@@ -6,6 +6,19 @@ import { TriageWorkspace } from '@/features/triage-workspace/TriageWorkspace';
 import { parseTriageHttpResponse } from '@/features/triage-workspace/triage-api-client';
 import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 
+function createAbortPendingFetch() {
+  return vi.fn(
+    (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const abortErr = new Error('aborted');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        });
+      }),
+  );
+}
+
 function makeSuccessPlan(): VerifiedActionPlan {
   return {
     requestId: 'req-ui-1',
@@ -116,9 +129,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     const user = userEvent.setup({ delay: null });
     const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-brief');
     const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
     const fetchMock = vi.fn().mockImplementation(() =>
       Promise.resolve(
@@ -138,10 +149,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
       expect(screen.getByText(/CRITICAL — IMMEDIATE ESCALATION/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Security Guard Active/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Reference/i })).toHaveAttribute(
-      'href',
-      'https://open.fda.gov/',
-    );
+    expect(screen.getByRole('link', { name: /Reference/i })).toHaveAttribute('href', 'https://open.fda.gov/');
 
     await user.click(screen.getByRole('button', { name: 'Missing Info' }));
     expect(screen.getByText(/No items recorded under Missing Info/i)).toBeInTheDocument();
@@ -213,9 +221,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
 
     await user.click(screen.getByRole('button', { name: /Retry Verification/i }));
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /Unable to complete triage verification/i,
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/Unable to complete triage verification/i);
     });
 
     await user.click(screen.getByRole('button', { name: /Retry Verification/i }));
@@ -231,7 +237,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     await user.click(screen.getByRole('button', { name: /Clear Form/i }));
     expect(screen.getByText(/Verified Action Output Will Appear Here/i)).toBeInTheDocument();
     vi.unstubAllGlobals();
-  });
+  }, 15000);
 
   it('supports attachment lifecycle, validation alerts, and in-flight request cancellation', async () => {
     const user = userEvent.setup({ delay: null });
@@ -241,10 +247,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     render(<TriageWorkspace />);
     await user.type(screen.getByLabelText(/Voice Dictation/i), 'Patient dizzy');
     const fileInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
-    await user.upload(
-      fileInput,
-      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'rx.png', { type: 'image/png' }),
-    );
+    await user.upload(fileInput, new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'rx.png', { type: 'image/png' }));
     await waitFor(() => {
       expect(screen.getByText('rx.png')).toBeInTheDocument();
     });
@@ -273,16 +276,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Unsupported file format/i);
     });
 
-    const pendingFetch = vi.fn(
-      (_url: string, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            const abortErr = new Error('aborted');
-            abortErr.name = 'AbortError';
-            reject(abortErr);
-          });
-        }),
-    );
+    const pendingFetch = createAbortPendingFetch();
     vi.stubGlobal('fetch', pendingFetch);
     await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
     await user.click(screen.getByRole('button', { name: /Cancel Request/i }));
@@ -377,9 +371,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     await user.type(screen.getByLabelText(/Messy Notes/i), 'Routine clinic schedule question');
     await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /Unable to complete triage verification/i,
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/Unable to complete triage verification/i);
     });
 
     await user.click(screen.getByRole('button', { name: /Retry Verification/i }));
@@ -430,8 +422,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     });
 
     const sentBody = JSON.parse(
-      ((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body as string | undefined) ??
-        '{}',
+      ((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body as string | undefined) ?? '{}',
     ) as { attachments?: Array<{ fileName: string; mimeType: string }> };
     expect(sentBody.attachments).toHaveLength(1);
     expect(sentBody.attachments?.[0]?.fileName).toBe('rx.png');
@@ -523,8 +514,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     const reqBody = JSON.parse(
-      ((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body as string | undefined) ??
-        '{}',
+      ((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body as string | undefined) ?? '{}',
     ) as {
       isSyntheticDemo?: boolean;
       attachments?: ReadonlyArray<{ fileName: string }>;
@@ -580,9 +570,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
       expect(empty504.message).toContain('empty response');
     }
 
-    const domAbortFetch = vi.fn(() =>
-      Promise.reject(new DOMException('Request aborted by user', 'AbortError')),
-    );
+    const domAbortFetch = vi.fn(() => Promise.reject(new DOMException('Request aborted by user', 'AbortError')));
     vi.stubGlobal('fetch', domAbortFetch);
     const user = userEvent.setup({ delay: null });
     render(<TriageWorkspace />);

@@ -16,9 +16,7 @@ function isJpeg(bytes: Uint8Array): boolean {
 }
 
 function isWebp(bytes: Uint8Array): boolean {
-  return (
-    hasBytesAt(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && hasBytesAt(bytes, 8, [0x57, 0x45, 0x42, 0x50])
-  );
+  return hasBytesAt(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && hasBytesAt(bytes, 8, [0x57, 0x45, 0x42, 0x50]);
 }
 
 function isPdf(bytes: Uint8Array): boolean {
@@ -26,9 +24,7 @@ function isPdf(bytes: Uint8Array): boolean {
 }
 
 function isWav(bytes: Uint8Array): boolean {
-  return (
-    hasBytesAt(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && hasBytesAt(bytes, 8, [0x57, 0x41, 0x56, 0x45])
-  );
+  return hasBytesAt(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && hasBytesAt(bytes, 8, [0x57, 0x41, 0x56, 0x45]);
 }
 
 function isMp3(bytes: Uint8Array): boolean {
@@ -61,9 +57,7 @@ const BASE64_BODY_REGEX = /^[A-Za-z0-9+/]+={0,2}$/;
 export function decodeAndVerifyAttachmentSignature(
   base64Data: string,
   declaredMimeType: SupportedMimeType,
-):
-  | { readonly valid: true; readonly bytes: Uint8Array }
-  | { readonly valid: false; readonly reason: string } {
+): { readonly valid: true; readonly bytes: Uint8Array } | { readonly valid: false; readonly reason: string } {
   const sanitized = base64Data.trim();
   if (sanitized.length === 0 || sanitized.length % 4 !== 0 || !BASE64_BODY_REGEX.test(sanitized)) {
     return { valid: false, reason: 'Attachment data must be valid base64.' };

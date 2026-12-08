@@ -1,26 +1,25 @@
 import { Ban, CheckSquare, Info, ShieldAlert } from 'lucide-react';
 import type { ActionItem } from '@/shared/validation/triage-plan-schema';
 
-const AUTH_BADGE: Readonly<
-  Record<ActionItem['authorization'], { readonly label: string; readonly classes: string }>
-> = {
-  IMMEDIATE_ESCALATION: {
-    label: 'Immediate Escalation',
-    classes: 'border-red-700 bg-red-100 text-red-950',
-  },
-  REQUIRES_CONFIRMATION: {
-    label: 'Human Confirmation Required',
-    classes: 'border-amber-700 bg-amber-100 text-amber-950',
-  },
-  SAFE_INFORMATIONAL: {
-    label: 'Safe Preparatory Step',
-    classes: 'border-emerald-700 bg-emerald-100 text-emerald-950',
-  },
-  BLOCKED_UNSAFE: {
-    label: 'Blocked by Safety Policy',
-    classes: 'border-slate-600 bg-slate-200 text-slate-900',
-  },
-};
+const AUTH_BADGE: Readonly<Record<ActionItem['authorization'], { readonly label: string; readonly classes: string }>> =
+  {
+    IMMEDIATE_ESCALATION: {
+      label: 'Immediate Escalation',
+      classes: 'border-red-700 bg-red-100 text-red-950',
+    },
+    REQUIRES_CONFIRMATION: {
+      label: 'Human Confirmation Required',
+      classes: 'border-amber-700 bg-amber-100 text-amber-950',
+    },
+    SAFE_INFORMATIONAL: {
+      label: 'Safe Preparatory Step',
+      classes: 'border-emerald-700 bg-emerald-100 text-emerald-950',
+    },
+    BLOCKED_UNSAFE: {
+      label: 'Blocked by Safety Policy',
+      classes: 'border-slate-600 bg-slate-200 text-slate-900',
+    },
+  };
 
 function ActionIcon(props: { readonly authorization: ActionItem['authorization'] }) {
   if (props.authorization === 'IMMEDIATE_ESCALATION') {
@@ -74,9 +73,7 @@ function ActionStepItem(props: {
             Step {action.priority}: {action.title}
           </span>
         </div>
-        <span className={`rounded border px-2 py-0.5 text-xs font-bold ${badge.classes}`}>
-          {badge.label}
-        </span>
+        <span className={`rounded border px-2 py-0.5 text-xs font-bold ${badge.classes}`}>{badge.label}</span>
       </div>
       <p className="mt-1.5 text-slate-800">{action.guidance}</p>
       {action.blockedReason && (
@@ -85,11 +82,7 @@ function ActionStepItem(props: {
         </p>
       )}
       {action.authorization === 'REQUIRES_CONFIRMATION' && (
-        <ActionConfirmCheckbox
-          actionId={action.id}
-          checked={props.checked}
-          onToggle={props.onToggle}
-        />
+        <ActionConfirmCheckbox actionId={action.id} checked={props.checked} onToggle={props.onToggle} />
       )}
     </li>
   );

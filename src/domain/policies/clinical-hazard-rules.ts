@@ -1,16 +1,9 @@
 import type { ExtractionClaim } from '@/shared/validation/triage-output-schema';
 import type { EvidenceRecord } from '@/shared/validation/triage-plan-schema';
 
-const ANTICOAGULANTS = ['warfarin', 'coumadin', 'apixaban', 'eliquis', 'rivaroxaban', 'xarelto'];
-const NSAIDS = ['ibuprofen', 'advil', 'motrin', 'naproxen', 'aleve', 'aspirin'];
-const ACETAMINOPHEN_ALIASES = [
-  'acetaminophen',
-  'tylenol',
-  'paracetamol',
-  'nyquil',
-  'dayquil',
-  'excedrin',
-];
+const ANTICOAGULANT_RE = /warfarin|coumadin|apixaban|eliquis|rivaroxaban|xarelto/i;
+const NSAID_RE = /ibuprofen|advil|motrin|naproxen|aleve|aspirin/i;
+const ACETAMINOPHEN_RE = /acetaminophen|tylenol|paracetamol|nyquil|dayquil|excedrin/i;
 
 function buildRuleEvidence(params: {
   readonly claim: Pick<ExtractionClaim, 'id' | 'value'>;
@@ -37,13 +30,32 @@ function buildRuleEvidence(params: {
   };
 }
 
-function checkBleedingInteraction(
-  loweredMeds: readonly string[],
-  nowIso: string,
-): EvidenceRecord | undefined {
-  const hasAnticoagulant = loweredMeds.some((m) => ANTICOAGULANTS.some((a) => m.includes(a)));
-  const hasNsaid = loweredMeds.some((m) => NSAIDS.some((n) => m.includes(n)));
-  if (!hasAnticoagulant || !hasNsaid) {
+interface IndexedMedicationSummary {
+  readonly hasAnticoagulant: boolean;
+  readonly hasNsaid: boolean;
+  readonly acetaminophenHitCount: number;
+}
+
+function indexMedications(medications: readonly string[]): IndexedMedicationSummary {
+  let hasAnticoagulant = false;
+  let hasNsaid = false;
+  let acetaminophenHitCount = 0;
+  for (const med of medications) {
+    if (ANTICOAGULANT_RE.test(med)) {
+      hasAnticoagulant = true;
+    }
+    if (NSAID_RE.test(med)) {
+      hasNsaid = true;
+    }
+    if (ACETAMINOPHEN_RE.test(med)) {
+      acetaminophenHitCount += 1;
+    }
+  }
+  return { hasAnticoagulant, hasNsaid, acetaminophenHitCount };
+}
+
+function checkBleedingInteraction(summary: IndexedMedicationSummary, nowIso: string): EvidenceRecord | undefined {
+  if (!summary.hasAnticoagulant || !summary.hasNsaid) {
     return undefined;
   }
   return buildRuleEvidence({
@@ -53,23 +65,19 @@ function checkBleedingInteraction(
     status: 'CONFLICTING',
     finding:
       'Potential major bleeding interaction: an anticoagulant and an NSAID were both mentioned. Urgent pharmacist or clinician review is advised before taking additional doses.',
-    conflicts: [
-      'Concurrent anticoagulant and NSAID increases gastrointestinal and systemic bleeding risk.',
-    ],
+    conflicts: ['Concurrent anticoagulant and NSAID increases gastrointestinal and systemic bleeding risk.'],
     missingEvidence: ['Exact prescribed dosages and timing of last doses'],
     nowIso,
   });
 }
 
 function checkDuplicateAcetaminophen(
-  loweredMeds: readonly string[],
+  summary: IndexedMedicationSummary,
   narrative: string,
   nowIso: string,
 ): EvidenceRecord | undefined {
-  const hits = loweredMeds.filter((m) => ACETAMINOPHEN_ALIASES.some((alias) => m.includes(alias)));
-  const duplicateMention =
-    /\b(two|double|extra|both)\b[\s\S]*\b(tylenol|acetaminophen|pain)\b/i.test(narrative);
-  if (hits.length < 2 && !(hits.length >= 1 && duplicateMention)) {
+  const duplicateMention = /\b(two|double|extra|both)\b[\s\S]*\b(tylenol|acetaminophen|pain)\b/i.test(narrative);
+  if (summary.acetaminophenHitCount < 2 && !(summary.acetaminophenHitCount >= 1 && duplicateMention)) {
     return undefined;
   }
   return buildRuleEvidence({
@@ -90,16 +98,13 @@ export function verifyMedicationCombinationRules(
   narrative: string,
   nowIso: string,
 ): EvidenceRecord[] {
-  const loweredMeds = medications.map((m) => m.toLowerCase());
-  const bleed = checkBleedingInteraction(loweredMeds, nowIso);
-  const apap = checkDuplicateAcetaminophen(loweredMeds, narrative, nowIso);
+  const summary = indexMedications(medications);
+  const bleed = checkBleedingInteraction(summary, nowIso);
+  const apap = checkDuplicateAcetaminophen(summary, narrative, nowIso);
   return [bleed, apap].filter((item): item is EvidenceRecord => Boolean(item));
 }
 
-const HAZARD_MISSING_EVIDENCE = [
-  'Exact cross-street or mile marker',
-  'Whether people are currently trapped',
-] as const;
+const HAZARD_MISSING_EVIDENCE = ['Exact cross-street or mile marker', 'Whether people are currently trapped'] as const;
 
 function evaluateHazardClaim(claim: ExtractionClaim, nowIso: string): EvidenceRecord[] {
   const val = claim.value.toLowerCase();
@@ -140,15 +145,10 @@ function evaluateHazardClaim(claim: ExtractionClaim, nowIso: string): EvidenceRe
   return matches;
 }
 
-function evaluateUtilityClaim(
-  claim: ExtractionClaim,
-  lowerNarrative: string,
-  nowIso: string,
-): EvidenceRecord {
+function evaluateUtilityClaim(claim: ExtractionClaim, lowerNarrative: string, nowIso: string): EvidenceRecord {
   const explicitlyNegated = /\b(no|without)\s+(medical|oxygen|ventilator)\b/.test(lowerNarrative);
   const hasMedicalDependency =
-    !explicitlyNegated &&
-    /\b(oxygen|ventilator|medical|elderly|infant|insulin|freeze|freezing)\b/.test(lowerNarrative);
+    !explicitlyNegated && /\b(oxygen|ventilator|medical|elderly|infant|insulin|freeze|freezing)\b/.test(lowerNarrative);
   return buildRuleEvidence({
     claim,
     sourceId: 'rule-civic-utility-protection-v1',

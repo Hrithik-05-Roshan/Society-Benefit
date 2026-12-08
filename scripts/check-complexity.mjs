@@ -43,13 +43,8 @@ function countMeaningfulLines(text) {
   return text
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter(
-      (line) =>
-        line.length > 0 &&
-        !line.startsWith('//') &&
-        !line.startsWith('*') &&
-        !line.startsWith('/*'),
-    ).length;
+    .filter((line) => line.length > 0 && !line.startsWith('//') && !line.startsWith('*') && !line.startsWith('/*'))
+    .length;
 }
 
 function computeCognitiveComplexity(node) {
@@ -84,9 +79,7 @@ for (const file of files) {
   const rel = path.relative(process.cwd(), file);
   const meaningfulLines = countMeaningfulLines(content);
   if (meaningfulLines > MAX_FILE_LINES) {
-    violations.push(
-      `${rel}: ${String(meaningfulLines)} meaningful lines (limit ${String(MAX_FILE_LINES)})`,
-    );
+    violations.push(`${rel}: ${String(meaningfulLines)} meaningful lines (limit ${String(MAX_FILE_LINES)})`);
   }
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.ES2022, true);
   function inspect(node) {
@@ -94,10 +87,7 @@ for (const file of files) {
       const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line;
       const fnLines = countMeaningfulLines(content.slice(node.getStart(sourceFile), node.getEnd()));
       const cognitive = computeCognitiveComplexity(node);
-      const name =
-        node.name && ts.isIdentifier(node.name)
-          ? node.name.text
-          : `anonymous@L${String(start + 1)}`;
+      const name = node.name && ts.isIdentifier(node.name) ? node.name.text : `anonymous@L${String(start + 1)}`;
       if (fnLines > MAX_FUNCTION_LINES) {
         violations.push(
           `${rel}:${String(start + 1)} (${name}) has ${String(fnLines)} meaningful lines (limit ${String(MAX_FUNCTION_LINES)})`,

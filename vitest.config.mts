@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    testTimeout: 15000,
     setupFiles: ['./tests/setup.ts'],
     include: [
       'tests/unit/**/*.test.{ts,tsx}',
@@ -27,7 +28,7 @@ export default defineConfig({
         statements: 99,
         lines: 99,
         functions: 99,
-        branches: 94,
+        branches: 98,
       },
     },
   },

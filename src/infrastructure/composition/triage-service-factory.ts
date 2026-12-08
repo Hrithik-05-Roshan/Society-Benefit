@@ -14,8 +14,7 @@ export interface TriageRuntimeServices {
   readonly rateLimiter: SlidingWindowRateLimiter;
 }
 
-let cachedRateLimiter:
-  { readonly key: string; readonly limiter: SlidingWindowRateLimiter } | undefined;
+let cachedRateLimiter: { readonly key: string; readonly limiter: SlidingWindowRateLimiter } | undefined;
 
 export function getRateLimiter(config: ServerConfig): SlidingWindowRateLimiter {
   const key = `${String(config.rateLimitMaxRequests)}:${String(config.rateLimitWindowMs)}`;

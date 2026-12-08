@@ -14,16 +14,13 @@ function IdleStateCard() {
     '6. Policy-Filtered Safe Actions',
   ];
   return (
-    <section
-      aria-labelledby="empty-state-heading"
-      className="rounded-xl border border-slate-300 bg-white p-6"
-    >
+    <section aria-labelledby="empty-state-heading" className="rounded-xl border border-slate-300 bg-white p-6">
       <h2 id="empty-state-heading" className="text-lg font-bold text-slate-950">
         Verified Action Output Will Appear Here
       </h2>
       <p className="mt-2 text-sm text-slate-700">
-        Submit messy real-world text, voice transcripts, or document/photo evidence on the left (or
-        select a synthetic scenario) to run the 6-stage pipeline:
+        Submit messy real-world text, voice transcripts, or document/photo evidence on the left (or select a synthetic
+        scenario) to run the 6-stage pipeline:
       </p>
       <ol className="mt-4 grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
         {steps.map((step) => (
@@ -47,10 +44,7 @@ function ErrorAlertCard(props: {
   readonly onRetry: () => void;
 }) {
   return (
-    <section
-      role="alert"
-      className="space-y-3 rounded-xl border-2 border-red-700 bg-red-50 p-5 text-red-950"
-    >
+    <section role="alert" className="space-y-3 rounded-xl border-2 border-red-700 bg-red-50 p-5 text-red-950">
       <div className="flex items-start gap-2.5">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
         <div className="space-y-1">
@@ -87,8 +81,7 @@ export function TriageOutputPane(props: {
       >
         <h2 className="text-lg font-bold">Processing &amp; Verifying Evidence...</h2>
         <p className="mt-2 text-sm">
-          Extracting structured entities with Gemini and cross-checking safety rules and public data
-          sources.
+          Extracting structured entities with Gemini and cross-checking safety rules and public data sources.
         </p>
       </section>
     );

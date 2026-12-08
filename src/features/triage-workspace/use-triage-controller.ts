@@ -117,11 +117,7 @@ interface ControllerActionDeps {
   readonly setLiveStatus: (val: string) => void;
 }
 
-function resetControllerState(
-  deps: ControllerActionDeps,
-  nextForm: TriageFormValues,
-  statusMessage: string,
-) {
+function resetControllerState(deps: ControllerActionDeps, nextForm: TriageFormValues, statusMessage: string) {
   deps.abortRef.current?.abort();
   deps.abortRef.current = null;
   deps.lastClarificationsRef.current = undefined;

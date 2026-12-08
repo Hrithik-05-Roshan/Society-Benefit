@@ -87,14 +87,10 @@ function readFileAsBase64(file: File): Promise<string> {
 
 export async function convertFileToDraft(file: File): Promise<ClientAttachmentDraft> {
   if (!isSupportedMimeType(file.type)) {
-    throw new Error(
-      `Unsupported file format "${file.type || file.name}". Use ${SUPPORTED_FORMAT_LABEL}.`,
-    );
+    throw new Error(`Unsupported file format "${file.type || file.name}". Use ${SUPPORTED_FORMAT_LABEL}.`);
   }
   if (file.size === 0 || file.size > MAX_ATTACHMENT_SIZE_BYTES) {
-    throw new Error(
-      `File "${file.name}" must be between 1 byte and ${String(MAX_ATTACHMENT_MB)} MB.`,
-    );
+    throw new Error(`File "${file.name}" must be between 1 byte and ${String(MAX_ATTACHMENT_MB)} MB.`);
   }
 
   const base64Data = await readFileAsBase64(file);

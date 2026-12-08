@@ -9,6 +9,7 @@ import {
 import { loadServerConfig } from '@/shared/configuration/env';
 import { AppError, normalizeUnknownError } from '@/shared/errors/app-error';
 import { logEvent } from '@/shared/utilities/logger';
+import { isValidRequestId } from '@/shared/utilities/safe';
 import { MAX_ATTACHMENT_MB, MAX_REQUEST_BODY_BYTES } from '@/shared/validation/constants';
 
 function resolveClientIdentifier(request: Request): string {
@@ -124,8 +125,7 @@ function enforceSecurityAndRateLimit(request: Request): TriageRuntimeServices {
       code: 'RATE_LIMITED',
       httpStatus: 429,
       userMessage: 'Too many triage requests from this client.',
-      recoveryGuidance:
-        'Wait up to one minute before submitting again, or call 911 for urgent emergencies.',
+      recoveryGuidance: 'Wait up to one minute before submitting again, or call 911 for urgent emergencies.',
       retryable: true,
       retryAfterSeconds,
       internalDetail: `Rate limit exceeded; retry after ${String(retryAfterSeconds)}s`,
@@ -141,6 +141,11 @@ function buildErrorResponse(error: unknown, requestId: string, startMs: number):
     stage: 'error',
     latencyMs: Date.now() - startMs,
     errorCode: normalized.code,
+    meta: {
+      method: 'POST',
+      route: '/api/triage',
+      status: normalized.httpStatus,
+    },
   });
 
   const headers: Record<string, string> = {
@@ -158,7 +163,8 @@ function buildErrorResponse(error: unknown, requestId: string, startMs: number):
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const requestId = randomUUID();
+  const inboundId = request.headers.get('x-request-id');
+  const requestId = isValidRequestId(inboundId) ? inboundId : randomUUID();
   const startMs = Date.now();
 
   try {
@@ -176,7 +182,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       requestId,
       stage: 'complete',
       latencyMs: Date.now() - startMs,
-      meta: { riskLevel: plan.riskLevel, domainCount: plan.detectedDomains.length },
+      meta: {
+        method: request.method,
+        route: '/api/triage',
+        status: 200,
+        riskLevel: plan.riskLevel,
+        domainCount: plan.detectedDomains.length,
+      },
     });
 
     return NextResponse.json(plan, {

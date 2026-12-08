@@ -2,18 +2,15 @@
 
 import { Download, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { computePlanMetrics } from '@/domain/policies/plan-metrics';
 import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 import { ActionChecklistCard } from './ActionChecklistCard';
 import { ActionConfirmDialog } from './ActionConfirmDialog';
-import {
-  ClarifyForm,
-  LimitationsCard,
-  PlanDisclosures,
-  SafetyBannerCard,
-  SummaryCard,
-} from './ActionPlanSections';
+import { ClarifyForm, LimitationsCard, PlanDisclosures, SafetyBannerCard, SummaryCard } from './ActionPlanSections';
 import { EpistemicSection } from './EpistemicSection';
 import { EvidenceLedger } from './EvidenceLedger';
+import { PlanAnalyticsChart } from './PlanAnalyticsChart';
+import { PlanKpiStrip } from './PlanKpiStrip';
 
 function ActionsSectionCard(props: {
   readonly plan: VerifiedActionPlan;
@@ -23,10 +20,7 @@ function ActionsSectionCard(props: {
   readonly onToggleConfirm: (id: string) => void;
 }) {
   return (
-    <section
-      aria-labelledby="actions-heading"
-      className="space-y-3 rounded-xl border border-slate-300 bg-white p-5"
-    >
+    <section aria-labelledby="actions-heading" className="space-y-3 rounded-xl border border-slate-300 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="actions-heading" className="text-base font-bold text-slate-950">
           3. Policy-Filtered Action Plan
@@ -42,10 +36,7 @@ function ActionsSectionCard(props: {
         </button>
       </div>
       {props.exportNotice && (
-        <p
-          role="status"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"
-        >
+        <p role="status" className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           {props.exportNotice}
         </p>
@@ -62,10 +53,7 @@ function ActionsSectionCard(props: {
 function VerificationAndEpistemicCards(props: { readonly plan: VerifiedActionPlan }) {
   return (
     <>
-      <section
-        aria-labelledby="evidence-heading"
-        className="space-y-3 rounded-xl border border-slate-300 bg-white p-5"
-      >
+      <section aria-labelledby="evidence-heading" className="space-y-3 rounded-xl border border-slate-300 bg-white p-5">
         <h3 id="evidence-heading" className="text-base font-bold text-slate-950">
           4. Independent Verification Evidence
         </h3>
@@ -96,12 +84,15 @@ export function ActionPlanView(props: {
   const [confirmedIds, setConfirmedIds] = useState<string[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
+  const metrics = computePlanMetrics(props.plan);
 
   return (
     <div className="space-y-5">
       <PlanDisclosures plan={props.plan} />
       <SafetyBannerCard banner={props.plan.immediateSafetyBanner} />
+      <PlanKpiStrip metrics={metrics} />
       <SummaryCard plan={props.plan} />
+      <PlanAnalyticsChart series={metrics.chartSeries} />
       <ActionsSectionCard
         plan={props.plan}
         confirmedIds={confirmedIds}

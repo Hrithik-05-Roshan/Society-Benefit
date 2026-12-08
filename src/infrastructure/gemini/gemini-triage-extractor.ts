@@ -3,10 +3,7 @@ import { z } from 'zod';
 import type { ExtractionResult, TriageExtractorPort } from '@/application/ports/triage-extractor';
 import type { NormalizedTriageInput } from '@/domain/models/normalized-triage-input';
 import { AppError } from '@/shared/errors/app-error';
-import {
-  GeminiExtractionSchema,
-  type GeminiExtraction,
-} from '@/shared/validation/triage-output-schema';
+import { GeminiExtractionSchema, type GeminiExtraction } from '@/shared/validation/triage-output-schema';
 import { TRIAGE_SYSTEM_INSTRUCTION } from './triage-prompt';
 
 export interface GeminiAdapterConfig {
@@ -157,14 +154,9 @@ export class GeminiTriageExtractor implements TriageExtractorPort {
     this.client = clientOverride ?? new GoogleGenAI({ apiKey: config.apiKey });
   }
 
-  private async executeSingleAttempt(
-    parts: Part[],
-    externalSignal?: AbortSignal,
-  ): Promise<GeminiExtraction> {
+  private async executeSingleAttempt(parts: Part[], externalSignal?: AbortSignal): Promise<GeminiExtraction> {
     const timeoutSignal = AbortSignal.timeout(this.config.timeoutMs);
-    const signal = externalSignal
-      ? AbortSignal.any([externalSignal, timeoutSignal])
-      : timeoutSignal;
+    const signal = externalSignal ? AbortSignal.any([externalSignal, timeoutSignal]) : timeoutSignal;
 
     const response = await this.client.models.generateContent({
       model: this.config.model,
@@ -181,10 +173,7 @@ export class GeminiTriageExtractor implements TriageExtractorPort {
     return parseModelJson(response.text);
   }
 
-  async extract(
-    input: NormalizedTriageInput,
-    externalSignal?: AbortSignal,
-  ): Promise<ExtractionResult> {
+  async extract(input: NormalizedTriageInput, externalSignal?: AbortSignal): Promise<ExtractionResult> {
     const startMs = Date.now();
     const parts = buildPromptParts(input);
 

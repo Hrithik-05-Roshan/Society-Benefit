@@ -1,12 +1,9 @@
 'use client';
 
 import { FileText, Paperclip, Trash2 } from 'lucide-react';
+import Image from 'next/image';
 import { useRef } from 'react';
-import {
-  ATTACHMENT_ACCEPT_ATTRIBUTE,
-  MAX_ATTACHMENT_COUNT,
-  MAX_ATTACHMENT_MB,
-} from '@/shared/validation/constants';
+import { ATTACHMENT_ACCEPT_ATTRIBUTE, MAX_ATTACHMENT_COUNT, MAX_ATTACHMENT_MB } from '@/shared/validation/constants';
 import { convertFileToDraft, type ClientAttachmentDraft } from './attachment-utils';
 
 function AttachmentListItem(props: {
@@ -18,10 +15,12 @@ function AttachmentListItem(props: {
     <li className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 p-2">
       <div className="flex min-w-0 items-center gap-2.5">
         {attachment.previewUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={attachment.previewUrl}
             alt={`Preview of attached evidence ${attachment.fileName}`}
+            width={40}
+            height={40}
+            unoptimized
             className="h-10 w-10 shrink-0 rounded object-cover"
           />
         ) : (
@@ -74,19 +73,14 @@ async function convertFilesToDrafts(files: readonly File[]): Promise<{
 async function processSelectedFiles(params: {
   readonly files: FileList | null;
   readonly existingCount: number;
-  readonly onAddBatch: (
-    drafts: readonly ClientAttachmentDraft[],
-    batchError: string | null,
-  ) => void;
+  readonly onAddBatch: (drafts: readonly ClientAttachmentDraft[], batchError: string | null) => void;
   readonly onError: (msg: string | null) => void;
 }): Promise<void> {
   if (!params.files || params.files.length === 0) {
     return;
   }
   if (params.existingCount + params.files.length > MAX_ATTACHMENT_COUNT) {
-    params.onError(
-      `You can attach up to ${String(MAX_ATTACHMENT_COUNT)} files per triage request.`,
-    );
+    params.onError(`You can attach up to ${String(MAX_ATTACHMENT_COUNT)} files per triage request.`);
     return;
   }
   const { drafts, error } = await convertFilesToDrafts(Array.from(params.files));
@@ -99,10 +93,7 @@ async function processSelectedFiles(params: {
   }
 }
 
-function AttachmentPickerHeader(props: {
-  readonly disabled: boolean;
-  readonly onTrigger: () => void;
-}) {
+function AttachmentPickerHeader(props: { readonly disabled: boolean; readonly onTrigger: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-sm font-semibold text-slate-900">
@@ -139,10 +130,7 @@ function AttachmentList(props: {
 
 export function AttachmentDropzone(props: {
   readonly attachments: readonly ClientAttachmentDraft[];
-  readonly onAddAttachments: (
-    drafts: readonly ClientAttachmentDraft[],
-    batchError: string | null,
-  ) => void;
+  readonly onAddAttachments: (drafts: readonly ClientAttachmentDraft[], batchError: string | null) => void;
   readonly onRemoveAttachment: (id: string) => void;
   readonly onError: (message: string | null) => void;
 }) {
@@ -174,8 +162,8 @@ export function AttachmentDropzone(props: {
         className="sr-only"
       />
       <p className="text-xs text-slate-600">
-        Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to {MAX_ATTACHMENT_MB} MB each).
-        Files are checked by byte signature and are not persisted by default.
+        Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to {MAX_ATTACHMENT_MB} MB each). Files are checked by
+        byte signature and are not persisted by default.
       </p>
       <AttachmentList attachments={props.attachments} onRemove={props.onRemoveAttachment} />
     </div>

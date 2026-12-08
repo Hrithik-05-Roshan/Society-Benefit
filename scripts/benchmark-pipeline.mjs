@@ -47,8 +47,7 @@ for (let i = 0; i < ITERATIONS; i += 1) {
   const normalized = normalizeTriageInput({
     requestId: `bench-${String(i)}`,
     request: {
-      rawText:
-        'Mom took Warfarin 5mg and Ibuprofen 400mg, experiencing chest pain and 48-hour shutoff.',
+      rawText: 'Mom took Warfarin 5mg and Ibuprofen 400mg, experiencing chest pain and 48-hour shutoff.',
       voiceTranscript: 'Started 20 minutes ago.',
       locationHint: 'Austin, TX',
       attachments: [],
@@ -64,11 +63,7 @@ for (let i = 0; i < ITERATIONS; i += 1) {
       normalized.combinedUserNarrative,
       nowIso,
     ),
-    ...verifyHazardAndCivicRules(
-      sampleExtraction.claimsToVerify,
-      normalized.combinedUserNarrative,
-      nowIso,
-    ),
+    ...verifyHazardAndCivicRules(sampleExtraction.claimsToVerify, normalized.combinedUserNarrative, nowIso),
   ];
   const riskAssessment = assessTriageRisk({
     preScreen,

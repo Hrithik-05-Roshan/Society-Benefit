@@ -38,12 +38,7 @@ function toDrugSlug(rawValue: string): string {
   return slug || 'unknown';
 }
 
-function buildFallbackRecord(
-  drugName: string,
-  nowIso: string,
-  reason: string,
-  claimSlug?: string,
-): EvidenceRecord {
+function buildFallbackRecord(drugName: string, nowIso: string, reason: string, claimSlug?: string): EvidenceRecord {
   const slug = claimSlug ?? toDrugSlug(sanitizeDrugQuery(drugName));
   return {
     claimId: `fda-${slug}`,
@@ -57,19 +52,22 @@ function buildFallbackRecord(
     freshnessStatus: 'UNAVAILABLE',
     finding: reason,
     conflicts: [],
-    missingEvidence: [
-      'Live OpenFDA label lookup could not be completed; verify against physical bottle label.',
-    ],
+    missingEvidence: ['Live OpenFDA label lookup could not be completed; verify against physical bottle label.'],
   };
 }
 
+function sliceFirstEntry(values: readonly string[] | null | undefined, maxLen = 240): string | undefined {
+  const first = values ? values[0] : undefined;
+  return first ? first.slice(0, maxLen) : undefined;
+}
+
 function formatOpenFdaMatch(match: OpenFdaLabelMatch, cleanName: string): string {
-  const generic = match.openfda?.generic_name?.[0] ?? cleanName;
-  const boxed = match.boxed_warning?.[0]?.slice(0, 240);
+  const generic = sliceFirstEntry(match.openfda?.generic_name, 120) ?? cleanName;
+  const boxed = sliceFirstEntry(match.boxed_warning);
   if (boxed) {
     return `FDA Boxed Warning on ${generic}: ${boxed}`;
   }
-  const warning = match.warnings?.[0]?.slice(0, 240);
+  const warning = sliceFirstEntry(match.warnings);
   if (warning) {
     return `FDA Label (${generic}): ${warning}`;
   }
@@ -124,12 +122,7 @@ async function fetchAndParseOpenFda(
   }
   const match = outcome.data.results?.[0];
   if (!match) {
-    return buildFallbackRecord(
-      drugName,
-      nowIso,
-      `No matching OpenFDA label found for "${cleanName}".`,
-      claimSlug,
-    );
+    return buildFallbackRecord(drugName, nowIso, `No matching OpenFDA label found for "${cleanName}".`, claimSlug);
   }
   return buildVerifiedFdaRecord({
     claimSlug,
@@ -148,11 +141,7 @@ export async function verifyMedicationWithOpenFda(params: {
 }): Promise<EvidenceRecord> {
   const cleanName = sanitizeDrugQuery(params.drugName);
   if (cleanName.replace(/[^a-zA-Z0-9]/g, '').length < 2) {
-    return buildFallbackRecord(
-      params.drugName,
-      params.nowIso,
-      'Medication name too ambiguous for OpenFDA lookup.',
-    );
+    return buildFallbackRecord(params.drugName, params.nowIso, 'Medication name too ambiguous for OpenFDA lookup.');
   }
 
   const combinedSignal = createCombinedSignal(params.timeoutMs, params.signal);

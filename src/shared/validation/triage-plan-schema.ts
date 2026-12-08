@@ -4,20 +4,11 @@ import { DomainCategorySchema, GeminiExtractionSchema } from './triage-output-sc
 
 const RiskLevelSchema = z.enum(['CRITICAL', 'HIGH', 'MODERATE', 'LOW', 'UNKNOWN']);
 
-const VerificationStatusSchema = z.enum([
-  'VERIFIED',
-  'PARTIALLY_VERIFIED',
-  'CONFLICTING',
-  'UNVERIFIED',
-]);
+const VerificationStatusSchema = z.enum(['VERIFIED', 'PARTIALLY_VERIFIED', 'CONFLICTING', 'UNVERIFIED']);
 
 const FreshnessStatusSchema = z.enum(['LIVE', 'RECENT', 'STALE', 'STATIC_RULE', 'UNAVAILABLE']);
 
-const SourceTypeSchema = z.enum([
-  'LIVE_PUBLIC_API',
-  'DETERMINISTIC_SAFETY_RULE',
-  'UNAVAILABLE_FALLBACK',
-]);
+const SourceTypeSchema = z.enum(['LIVE_PUBLIC_API', 'DETERMINISTIC_SAFETY_RULE', 'UNAVAILABLE_FALLBACK']);
 
 const EvidenceRecordSchema = z.object({
   claimId: z.string(),
@@ -34,12 +25,7 @@ const EvidenceRecordSchema = z.object({
   missingEvidence: z.array(z.string()),
 });
 
-const EpistemicBucketSchema = z.enum([
-  'VERIFIED_FACT',
-  'USER_REPORTED',
-  'MODEL_INFERENCE',
-  'UNKNOWN_INFORMATION',
-]);
+const EpistemicBucketSchema = z.enum(['VERIFIED_FACT', 'USER_REPORTED', 'MODEL_INFERENCE', 'UNKNOWN_INFORMATION']);
 
 const EpistemicItemSchema = z.object({
   id: z.string(),

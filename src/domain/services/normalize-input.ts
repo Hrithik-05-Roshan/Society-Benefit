@@ -86,12 +86,9 @@ function computeSimpleDigest(value: string): string {
   return hash.toString(16).padStart(16, '0');
 }
 
-function buildCombinedNarrative(
-  parts: ReadonlyArray<readonly [string, string | undefined]>,
-): string {
+function buildCombinedNarrative(parts: ReadonlyArray<readonly [string, string | undefined]>): string {
   return parts
-    .filter(([, value]) => Boolean(value && value.length > 0))
-    .map(([label, value]) => `[${label}]\n${value ?? ''}`)
+    .flatMap(([label, value]) => (value && value.length > 0 ? [`[${label}]\n${value}`] : []))
     .join('\n\n');
 }
 
@@ -103,9 +100,7 @@ export function normalizeTriageInput(params: {
   const normalizedText = sanitizeText(params.request.rawText);
   const normalizedVoiceTranscript = sanitizeText(params.request.voiceTranscript);
   const rawLocation = params.request.locationHint ? sanitizeText(params.request.locationHint) : '';
-  const rawClarify = params.request.clarifications
-    ? sanitizeText(params.request.clarifications)
-    : '';
+  const rawClarify = params.request.clarifications ? sanitizeText(params.request.clarifications) : '';
 
   const combinedUserNarrative = buildCombinedNarrative([
     ['Typed/Pasted Notes', normalizedText],

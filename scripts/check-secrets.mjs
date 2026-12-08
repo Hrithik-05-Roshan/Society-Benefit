@@ -21,7 +21,9 @@ function walk(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
-    if (IGNORE_DIRS.has(entry.name)) continue;
+    if (IGNORE_DIRS.has(entry.name)) {
+      continue;
+    }
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       files.push(...walk(full));
@@ -35,11 +37,7 @@ function walk(dir) {
 const findings = [];
 for (const file of walk(process.cwd())) {
   const rel = path.relative(process.cwd(), file);
-  if (
-    rel === '.env.example' ||
-    rel === 'scripts/check-secrets.mjs' ||
-    rel === 'scripts\\check-secrets.mjs'
-  ) {
+  if (rel === '.env.example' || rel === 'scripts/check-secrets.mjs' || rel === 'scripts\\check-secrets.mjs') {
     continue;
   }
   const content = fs.readFileSync(file, 'utf8');

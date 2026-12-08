@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import type { TriageFormValues } from '@/features/input-capture';
-import {
-  VerifiedActionPlanSchema,
-  type VerifiedActionPlan,
-} from '@/shared/validation/triage-plan-schema';
+import { VerifiedActionPlanSchema, type VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 
 export type WorkspaceState =
   | { readonly status: 'idle' }
@@ -26,14 +23,13 @@ const PublicErrorResponseSchema = z.object({
   }),
 });
 
-function buildSafeErrorState(message: string, guidance: string, retryable = true): WorkspaceState {
+export type TriageResponseState = Extract<WorkspaceState, { readonly status: 'success' | 'error' }>;
+
+function buildSafeErrorState(message: string, guidance: string, retryable = true): TriageResponseState {
   return { status: 'error', message, guidance, retryable };
 }
 
-function parseJsonBody(
-  rawText: string,
-  contentType: string,
-): { ok: true; data: unknown } | { ok: false } {
+function parseJsonBody(rawText: string, contentType: string): { ok: true; data: unknown } | { ok: false } {
   const trimmed = rawText.trim();
   if (trimmed.length === 0 || contentType.includes('text/html') || trimmed.startsWith('<')) {
     return { ok: false };
@@ -45,11 +41,7 @@ function parseJsonBody(
   }
 }
 
-function resolveHttpErrorState(
-  status: number,
-  rawText: string,
-  contentType: string,
-): WorkspaceState {
+function resolveHttpErrorState(status: number, rawText: string, contentType: string): TriageResponseState {
   const parsed = parseJsonBody(rawText, contentType);
   if (parsed.ok) {
     const structured = PublicErrorResponseSchema.safeParse(parsed.data);
@@ -67,7 +59,7 @@ function resolveHttpErrorState(
   );
 }
 
-export async function parseTriageHttpResponse(response: Response): Promise<WorkspaceState> {
+export async function parseTriageHttpResponse(response: Response): Promise<TriageResponseState> {
   const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
   const rawText = await response.text();
 
@@ -95,11 +87,7 @@ export async function parseTriageHttpResponse(response: Response): Promise<Works
 
   const validated = VerifiedActionPlanSchema.safeParse(parsedJson.data);
   if (!validated.success) {
-    return buildSafeErrorState(
-      'Server returned an unexpected triage plan format.',
-      'Please retry your request.',
-      true,
-    );
+    return buildSafeErrorState('Server returned an unexpected triage plan format.', 'Please retry your request.', true);
   }
   return { status: 'success', plan: validated.data };
 }
@@ -113,14 +101,11 @@ function isAbortException(error: unknown): boolean {
   );
 }
 
-function statusMessageForResult(nextState: WorkspaceState): string {
+function statusMessageForResult(nextState: TriageResponseState): string {
   if (nextState.status === 'success') {
     return `Triage complete. Risk level assessed as ${nextState.plan.riskLevel}.`;
   }
-  if (nextState.status === 'error') {
-    return `Triage failed: ${nextState.message}`;
-  }
-  return 'Ready.';
+  return `Triage failed: ${nextState.message}`;
 }
 
 export async function performTriageCall(params: {
@@ -151,7 +136,7 @@ async function executeTriageRequest(params: {
   readonly values: TriageFormValues;
   readonly clarifications?: string;
   readonly signal: AbortSignal;
-}): Promise<WorkspaceState> {
+}): Promise<TriageResponseState> {
   const response = await fetch('/api/triage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -159,9 +144,7 @@ async function executeTriageRequest(params: {
     body: JSON.stringify({
       rawText: params.values.rawText,
       voiceTranscript: params.values.voiceTranscript,
-      ...(params.values.locationHint.trim().length > 0
-        ? { locationHint: params.values.locationHint.trim() }
-        : {}),
+      ...(params.values.locationHint.trim().length > 0 ? { locationHint: params.values.locationHint.trim() } : {}),
       attachments: params.values.attachments.map(({ id, fileName, mimeType, base64Data }) => ({
         id,
         fileName,

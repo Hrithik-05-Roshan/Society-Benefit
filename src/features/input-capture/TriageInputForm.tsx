@@ -25,10 +25,7 @@ export interface TriageInputFormProps {
   readonly isLoading: boolean;
   readonly clientError: string | null;
   readonly onChange: (next: TriageFormValues) => void;
-  readonly onAddAttachments: (
-    drafts: readonly ClientAttachmentDraft[],
-    batchError: string | null,
-  ) => void;
+  readonly onAddAttachments: (drafts: readonly ClientAttachmentDraft[], batchError: string | null) => void;
   readonly onRemoveAttachment: (id: string) => void;
   readonly onClientError: (message: string | null) => void;
   readonly onApplyScenario: (scenario: DemoScenario) => void;
@@ -44,17 +41,15 @@ function IntakeHeader() {
         1. Unstructured Input Capture
       </h2>
       <p className="text-sm text-slate-700">
-        Paste messy care notes, utility/eviction letters, weather/hazard updates, dictate voice
-        context, or attach photos/PDFs.
+        Paste messy care notes, utility/eviction letters, weather/hazard updates, dictate voice context, or attach
+        photos/PDFs.
       </p>
     </div>
   );
 }
 
 function hasAnyInputValue(values: TriageFormValues): boolean {
-  return Boolean(
-    values.rawText.trim() || values.voiceTranscript.trim() || values.attachments.length,
-  );
+  return Boolean(values.rawText.trim() || values.voiceTranscript.trim() || values.attachments.length);
 }
 
 function TriageFormFields(
@@ -114,10 +109,7 @@ function TriageFormBody(props: TriageInputFormProps) {
         onClientError={props.onClientError}
       />
       {props.clientError && (
-        <p
-          role="alert"
-          className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
-        >
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
           {props.clientError}
         </p>
       )}
@@ -134,16 +126,11 @@ function TriageFormBody(props: TriageInputFormProps) {
 
 export function TriageInputForm(props: TriageInputFormProps) {
   return (
-    <section
-      aria-labelledby="intake-heading"
-      className="rounded-xl border border-slate-300 bg-white p-5 shadow-xs"
-    >
+    <section aria-labelledby="intake-heading" className="rounded-xl border border-slate-300 bg-white p-5 shadow-xs">
       <IntakeHeader />
       <div className="mt-4 space-y-5">
         <ScenarioSelector onSelect={props.onApplyScenario} />
-        <LocalEmergencyNotice
-          narrative={`${props.values.rawText} ${props.values.voiceTranscript}`}
-        />
+        <LocalEmergencyNotice narrative={`${props.values.rawText} ${props.values.voiceTranscript}`} />
         <TriageFormBody {...props} />
       </div>
     </section>

@@ -1,9 +1,5 @@
 import type { GeminiExtraction } from '@/shared/validation/triage-output-schema';
-import type {
-  EvidenceRecord,
-  RiskLevel,
-  VerifiedActionPlan,
-} from '@/shared/validation/triage-plan-schema';
+import type { EvidenceRecord, RiskLevel, VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 import type { EmergencyPreScreenResult } from '../models/normalized-triage-input';
 
 export interface RiskAssessmentOutput {
@@ -12,15 +8,10 @@ export interface RiskAssessmentOutput {
   readonly immediateSafetyBanner: VerifiedActionPlan['immediateSafetyBanner'];
 }
 
-function collectHighRiskReasons(
-  extraction: GeminiExtraction,
-  evidenceRecords: readonly EvidenceRecord[],
-): string[] {
+function collectHighRiskReasons(extraction: GeminiExtraction, evidenceRecords: readonly EvidenceRecord[]): string[] {
   const rationale: string[] = [];
   if (evidenceRecords.some((item) => item.verificationStatus === 'CONFLICTING')) {
-    rationale.push(
-      'Conflicting or high-risk medication/safety evidence identified during verification.',
-    );
+    rationale.push('Conflicting or high-risk medication/safety evidence identified during verification.');
   }
   if (
     extraction.entities.vulnerableGroups.length > 0 &&

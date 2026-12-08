@@ -1,0 +1,42 @@
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.status-badge--safe {
+  color: var(--status-safe);
+  background-color: var(--status-safe-bg);
+  border-color: #bbf7d0;
+}
+
+.status-badge--warn {
+  color: var(--status-warn);
+  background-color: var(--status-warn-bg);
+  border-color: #fde68a;
+}
+
+.status-badge--danger {
+  color: var(--status-danger);
+  background-color: var(--status-danger-bg);
+  border-color: #fecaca;
+}
+
+.status-badge--info {
+  color: var(--status-info);
+  background-color: var(--status-info-bg);
+  border-color: #bfdbfe;
+}
+
+.sidebar-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background-color: rgba(13, 13, 13, 0.45);
+}
+

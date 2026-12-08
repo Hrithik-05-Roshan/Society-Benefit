@@ -1,4 +1,5 @@
 import { ExternalLink, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { safeHttpUrl } from '@/shared/utilities/safe';
 import type { EvidenceRecord } from '@/shared/validation/triage-plan-schema';
 
 function VerificationIcon(props: { readonly status: EvidenceRecord['verificationStatus'] }) {
@@ -28,6 +29,7 @@ function buildStableEvidenceKeys(records: readonly EvidenceRecord[]): readonly s
 
 function EvidenceFooter(props: { readonly record: EvidenceRecord }) {
   const { record } = props;
+  const safeUrl = safeHttpUrl(record.sourceUrl);
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
       <span>
@@ -35,12 +37,11 @@ function EvidenceFooter(props: { readonly record: EvidenceRecord }) {
       </span>
       <div className="flex items-center gap-3">
         <span>
-          Retrieved:{' '}
-          <time dateTime={record.retrievedAt}>{formatRetrievedTimestamp(record.retrievedAt)}</time>
+          Retrieved: <time dateTime={record.retrievedAt}>{formatRetrievedTimestamp(record.retrievedAt)}</time>
         </span>
-        {record.sourceUrl && (
+        {safeUrl && (
           <a
-            href={record.sourceUrl}
+            href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-medium text-blue-700 underline hover:text-blue-900"
@@ -80,8 +81,7 @@ function EvidenceRecordCard(props: { readonly record: EvidenceRecord }) {
       )}
       {record.missingEvidence.length > 0 && (
         <p className="mt-1.5 text-xs text-slate-700">
-          <span className="font-semibold">Missing evidence:</span>{' '}
-          {record.missingEvidence.join('; ')}
+          <span className="font-semibold">Missing evidence:</span> {record.missingEvidence.join('; ')}
         </p>
       )}
       <EvidenceFooter record={record} />
@@ -93,8 +93,7 @@ export function EvidenceLedger(props: { readonly records: readonly EvidenceRecor
   if (props.records.length === 0) {
     return (
       <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-        No specific medication, weather, or civic rule claims matched automated verification for
-        this input.
+        No specific medication, weather, or civic rule claims matched automated verification for this input.
       </p>
     );
   }

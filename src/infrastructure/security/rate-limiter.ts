@@ -17,11 +17,7 @@ export class SlidingWindowRateLimiter {
   private readonly windowMs: number;
   private readonly maxTrackedKeys: number;
 
-  constructor(
-    maxRequests: number,
-    windowMs: number,
-    maxTrackedKeys: number = DEFAULT_MAX_TRACKED_KEYS,
-  ) {
+  constructor(maxRequests: number, windowMs: number, maxTrackedKeys: number = DEFAULT_MAX_TRACKED_KEYS) {
     this.maxRequests = maxRequests;
     this.windowMs = windowMs;
     this.maxTrackedKeys = maxTrackedKeys;

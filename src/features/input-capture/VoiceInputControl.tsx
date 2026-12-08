@@ -3,11 +3,7 @@
 import { Mic, MicOff } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/constants';
-import {
-  appendBoundedTranscript,
-  extractFinalTranscript,
-  type SpeechRecognitionLike,
-} from './voice-transcript';
+import { appendBoundedTranscript, extractFinalTranscript, type SpeechRecognitionLike } from './voice-transcript';
 
 interface WindowWithSpeech extends Window {
   SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -46,6 +42,13 @@ function startRecognition(params: {
   return instance;
 }
 
+function getDictationButtonLabel(isListening: boolean, speechSupported: boolean): string {
+  if (isListening) {
+    return 'Stop Dictation';
+  }
+  return speechSupported ? 'Start Voice Dictation' : 'Mic Unavailable (Use Text)';
+}
+
 function VoiceHeaderBar(props: {
   readonly isListening: boolean;
   readonly speechSupported: boolean;
@@ -68,11 +71,7 @@ function VoiceHeaderBar(props: {
         ) : (
           <Mic className="h-4 w-4 text-blue-700" aria-hidden="true" />
         )}
-        {props.isListening
-          ? 'Stop Dictation'
-          : props.speechSupported
-            ? 'Start Voice Dictation'
-            : 'Mic Unavailable (Use Text)'}
+        {getDictationButtonLabel(props.isListening, props.speechSupported)}
       </button>
     </div>
   );

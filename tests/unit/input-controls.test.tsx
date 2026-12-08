@@ -2,10 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  convertFileToDraft,
-  mergeAttachmentDrafts,
-} from '@/features/input-capture/attachment-utils';
+import { convertFileToDraft, mergeAttachmentDrafts } from '@/features/input-capture/attachment-utils';
 import { EvidenceLedger } from '@/features/action-plan/EvidenceLedger';
 import { AttachmentDropzone } from '@/features/input-capture/AttachmentDropzone';
 import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/constants';
@@ -40,12 +37,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     const onError = vi.fn();
 
     const { rerender } = render(
-      <AttachmentDropzone
-        attachments={[]}
-        onAddAttachments={onAdd}
-        onRemoveAttachment={onRemove}
-        onError={onError}
-      />,
+      <AttachmentDropzone attachments={[]} onAddAttachments={onAdd} onRemoveAttachment={onRemove} onError={onError} />,
     );
 
     const fileInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
@@ -56,10 +48,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     await user.upload(fileInput, validImg);
 
     await waitFor(() => {
-      expect(onAdd).toHaveBeenCalledWith(
-        [expect.objectContaining({ fileName: 'bottle.png' })],
-        null,
-      );
+      expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({ fileName: 'bottle.png' })], null);
     });
 
     rerender(
@@ -101,12 +90,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
 
     // Partial failure in simultaneous batch (after empty-list check): resets attachments=0 and tests [valid, bad.exe]
     rerender(
-      <AttachmentDropzone
-        attachments={[]}
-        onAddAttachments={onAdd}
-        onRemoveAttachment={onRemove}
-        onError={onError}
-      />,
+      <AttachmentDropzone attachments={[]} onAddAttachments={onAdd} onRemoveAttachment={onRemove} onError={onError} />,
     );
     const validSecond = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'ok.png', {
       type: 'image/png',
@@ -128,12 +112,12 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
       expect(onError).toHaveBeenCalledWith(expect.stringContaining('Unsupported file format'));
     });
 
-    await expect(
-      convertFileToDraft(new File(['hi'], 'bad.exe', { type: 'application/x-msdownload' })),
-    ).rejects.toThrow(/Unsupported file format/i);
-    await expect(
-      convertFileToDraft(new File([], 'empty.png', { type: 'image/png' })),
-    ).rejects.toThrow(/between 1 byte and 4 MB/i);
+    await expect(convertFileToDraft(new File(['hi'], 'bad.exe', { type: 'application/x-msdownload' }))).rejects.toThrow(
+      /Unsupported file format/i,
+    );
+    await expect(convertFileToDraft(new File([], 'empty.png', { type: 'image/png' }))).rejects.toThrow(
+      /between 1 byte and 4 MB/i,
+    );
 
     const longName = `${'very-long-caregiver-medication-photo-filename-'.repeat(2)}v1.png`;
     const firstDraft = await convertFileToDraft(
@@ -220,9 +204,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
 
   it('renders empty state and verified/unverified icons in EvidenceLedger', () => {
     const { rerender } = render(<EvidenceLedger records={[]} />);
-    expect(
-      screen.getByText(/No specific medication, weather, or civic rule claims/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/No specific medication, weather, or civic rule claims/i)).toBeInTheDocument();
 
     rerender(
       <EvidenceLedger
@@ -274,27 +256,18 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     }
     vi.stubGlobal('FileReader', FailingFileReader);
     await expect(
-      convertFileToDraft(
-        new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'err.png', { type: 'image/png' }),
-      ),
+      convertFileToDraft(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'err.png', { type: 'image/png' })),
     ).rejects.toThrow(/Unable to read file err.png/i);
 
     const onError = vi.fn();
     render(
-      <AttachmentDropzone
-        attachments={[]}
-        onAddAttachments={vi.fn()}
-        onRemoveAttachment={vi.fn()}
-        onError={onError}
-      />,
+      <AttachmentDropzone attachments={[]} onAddAttachments={vi.fn()} onRemoveAttachment={vi.fn()} onError={onError} />,
     );
     await user.click(screen.getByRole('button', { name: /Attach Evidence File/i }));
     const hiddenInput = screen.getByLabelText(/Attach photo, PDF document, or audio clip/i);
     fireEvent.change(hiddenInput, {
       target: {
-        files: [
-          new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'err2.png', { type: 'image/png' }),
-        ],
+        files: [new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'err2.png', { type: 'image/png' })],
       },
     });
     await waitFor(() => {
@@ -303,9 +276,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     vi.unstubAllGlobals();
 
     // Server-side render snapshot of VoiceInputControl hits useSyncExternalStore server branch
-    const ssrHtml = renderToString(
-      <VoiceInputControl transcript="" onTranscriptChange={vi.fn()} />,
-    );
+    const ssrHtml = renderToString(<VoiceInputControl transcript="" onTranscriptChange={vi.fn()} />);
     expect(ssrHtml).toContain('Mic Unavailable');
 
     // webkitSpeechRecognition fallback, non-final results, and unmount stop()
@@ -324,9 +295,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
       return rec;
     });
     const onTranscript = vi.fn();
-    const { unmount } = render(
-      <VoiceInputControl transcript="" onTranscriptChange={onTranscript} />,
-    );
+    const { unmount } = render(<VoiceInputControl transcript="" onTranscriptChange={onTranscript} />);
     await user.click(screen.getByRole('button', { name: /Start Voice Dictation/i }));
     act(() => {
       rec.onresult?.({
@@ -351,7 +320,7 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
       truncated: false,
     });
     expect(appendBoundedTranscript('A'.repeat(10), 'BCDE', 12)).toEqual({
-      next: 'A'.repeat(10) + ' B',
+      next: `${'A'.repeat(10)} B`,
       truncated: true,
     });
 

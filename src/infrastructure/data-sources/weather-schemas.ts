@@ -15,9 +15,7 @@ export const NwsAlertsResponseSchema = z.object({
   features: z
     .array(
       z.object({
-        properties: z
-          .object({ event: z.string().nullish(), headline: z.string().nullish() })
-          .nullish(),
+        properties: z.object({ event: z.string().nullish(), headline: z.string().nullish() }).nullish(),
       }),
     )
     .nullish(),

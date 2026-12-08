@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info:
+  title: CivicBridge Verified Triage API
+  version: 1.0.0
+  description: >
+    REST contract for CivicBridge, an unstructured-to-verified action triage bridge for health,
+    weather/hazard, and civic utility urgency notes with deterministic safety gating.
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local Next.js runtime
+paths:
+  /healthz:
+    get:
+      summary: Process health and live verification status
+      responses:
+        '200':
+          description: Service healthy
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, geminiConfigured, liveVerificationEnabled, testFixtureMode]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  service: { type: string, enum: [civicbridge] }
+                  geminiConfigured: { type: boolean }
+                  liveVerificationEnabled: { type: boolean }
+                  testFixtureMode: { type: boolean }
+  /api/health:
+    get:
+      summary: Legacy-compatible health endpoint exposing model status
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, geminiConfigured, model, liveVerificationEnabled, testFixtureMode]
+                properties:
+                  status: { type: string }
+                  geminiConfigured: { type: boolean }
+                  model: { type: string }
+                  liveVerificationEnabled: { type: boolean }
+                  testFixtureMode: { type: boolean }
+  /api/config:
+    get:
+      summary: Non-secret public runtime limits and verification flags
+      responses:
+        '200':
+          description: Public configuration snapshot
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [service, geminiConfigured, geminiModel, liveVerificationEnabled, testFixtureMode, limits]
+                properties:
+                  service: { type: string }
+                  geminiConfigured: { type: boolean }
+                  geminiModel: { type: string }
+                  liveVerificationEnabled: { type: boolean }
+                  testFixtureMode: { type: boolean }
+                  limits:
+                    type: object
+                    required:
+                      - maxInputTextLength
+                      - maxLocationLength
+                      - maxClarificationLength
+                      - maxAttachmentMb
+                      - maxAttachmentCount
+                      - maxRequestBodyBytes
+                      - supportedMimeTypes
+                      - rateLimitMaxRequests
+                      - rateLimitWindowMs
+                    properties:
+                      maxInputTextLength: { type: integer }
+                      maxLocationLength: { type: integer }
+                      maxClarificationLength: { type: integer }
+                      maxAttachmentMb: { type: integer }
+                      maxAttachmentCount: { type: integer }
+                      maxRequestBodyBytes: { type: integer }
+                      supportedMimeTypes:
+                        type: array
+                        items: { type: string }
+                      rateLimitMaxRequests: { type: integer }
+                      rateLimitWindowMs: { type: integer }
+  /api/triage:
+    post:
+      summary: Execute 6-stage unstructured-to-verified triage pipeline
+      parameters:
+        - name: X-Request-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9._-]{1,64}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+      responses:
+        '200':
+          description: Verified and policy-filtered triage action plan
+          headers:
+            X-Request-Id:
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Schema validation failure or magic-byte signature mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Cross-origin policy rejection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          description: Request body exceeds 18 MB limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '415':
+          description: Unsupported media Content-Type (must be application/json)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/{unknown}:
+    get:
+      summary: Canonical API 404 fallback
+      parameters:
+        - name: unknown
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '404':
+          description: Unknown API endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+components:
+  schemas:
+    TriageRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        rawText: { type: string, maxLength: 12000 }
+        voiceTranscript: { type: string, maxLength: 12000 }
+        locationHint: { type: string, maxLength: 120 }
+        clarifications: { type: string, maxLength: 2000 }
+        isSyntheticDemo: { type: boolean }
+        attachments:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [id, fileName, mimeType, base64Data]
+            properties:
+              id: { type: string }
+              fileName: { type: string }
+              mimeType:
+                type: string
+                enum: [image/png, image/jpeg, image/webp, application/pdf, audio/wav, audio/mpeg, audio/ogg, audio/webm]
+              base64Data: { type: string }
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, recoveryGuidance, retryable, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            recoveryGuidance: { type: string }
+            retryable: { type: boolean }
+            requestId: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                required: [path, message]
+                properties:
+                  path: { type: string }
+                  message: { type: string }

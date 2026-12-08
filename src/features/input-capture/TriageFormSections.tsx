@@ -22,7 +22,7 @@ export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScen
             }}
             className="min-h-10 rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold text-slate-900 hover:border-blue-700 hover:bg-blue-50"
           >
-            <span className="block text-[11px] font-medium text-blue-800">{scenario.badge}</span>
+            <span className="block text-xs font-semibold text-blue-800">{scenario.badge}</span>
             <span>{scenario.label}</span>
           </button>
         ))}
@@ -53,20 +53,21 @@ export function LocalEmergencyNotice(props: { readonly narrative: string }) {
   );
 }
 
-export function NarrativeTextField(props: {
-  readonly rawText: string;
-  readonly onChangeText: (next: string) => void;
-}) {
+export function NarrativeTextField(props: { readonly rawText: string; readonly onChangeText: (next: string) => void }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor="raw-narrative-input" className="text-sm font-semibold text-slate-900">
           Messy Notes, Notice Text, or Situation Description
         </label>
-        <span className="text-xs text-slate-600">
+        <span className="tabular text-xs text-slate-600">
           {props.rawText.length}/{MAX_INPUT_TEXT_LENGTH}
         </span>
       </div>
+      <span className="field-caption">
+        Include symptoms, medications, hazards, or utility deadlines; CivicBridge runs deterministic safety checks
+        first.
+      </span>
       <textarea
         id="raw-narrative-input"
         rows={5}
@@ -102,6 +103,7 @@ export function LocationHintField(props: {
         placeholder="e.g., Austin, TX"
         className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500"
       />
+      <span className="field-caption">Used only to query public NWS weather alerts and Open-Meteo forecasts.</span>
     </div>
   );
 }
