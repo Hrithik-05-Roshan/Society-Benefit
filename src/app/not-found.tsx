@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function NotFoundPage() {
   return (
-    <main id="main-content" className="nf-shell">
+    <main id="main-content" tabIndex={-1} className="nf-shell">
       <section aria-labelledby="nf-title" className="nf-card space-y-4">
         <p className="nf-code">404</p>
         <h1 id="nf-title" className="font-editorial text-3xl text-slate-950">
@@ -24,4 +24,3 @@ export default function NotFoundPage() {
     </main>
   );
 }
-

@@ -7,7 +7,7 @@ import { assessTriageRisk } from '@/domain/policies/risk-assessment';
 import { findUnsafeContentReason, groundExtractionOutputs } from '@/domain/policies/safety-grounding';
 import { BoundedCache } from '@/domain/services/bounded-cache';
 import { normalizeTriageInput } from '@/domain/services/normalize-input';
-import { isValidRequestId, safeHttpUrl, safeLookup, sanitizeCsvCell } from '@/shared/utilities/safe';
+import { isValidRequestId, safeHttpUrl, safeLookup, sanitizeCsvCell, sanitizeFileSlug } from '@/shared/utilities/safe';
 import { decodeAndVerifyAttachmentSignature } from '@/shared/validation/file-signature';
 import type { GeminiExtraction } from '@/shared/validation/triage-output-schema';
 import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
@@ -168,6 +168,10 @@ describe('safe utilities, cache, metrics, safety grounding, and brief exports', 
     expect(sanitizeCsvCell('\tcell')).toBe('"\'\tcell"');
     expect(sanitizeCsvCell('clean "quoted" text')).toBe('"clean ""quoted"" text"');
     expect(sanitizeCsvCell(42)).toBe('"42"');
+
+    expect(sanitizeFileSlug('req-abc_123')).toBe('req-abc_123');
+    expect(sanitizeFileSlug('../../etc/passwd')).toBe('etcpasswd');
+    expect(sanitizeFileSlug('!!!')).toBe('brief');
   });
 
   it('enforces LRU bounded capacity and clamps non-positive maxEntries', () => {

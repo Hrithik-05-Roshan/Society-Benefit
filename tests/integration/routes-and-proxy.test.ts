@@ -19,11 +19,13 @@ describe('Healthz, Config, 404 Envelope, Request ID, and CSP Proxy Security', ()
     const healthRes = healthzGet();
     expect(healthRes.status).toBe(200);
     expect(healthRes.headers.get('cache-control')).toBe('no-store');
+    expect(healthRes.headers.get('x-content-type-options')).toBe('nosniff');
     expect(await healthRes.json()).toMatchObject({ status: 'ok', service: 'civicbridge' });
 
     const cfgRes = configGet();
     expect(cfgRes.status).toBe(200);
     expect(cfgRes.headers.get('cache-control')).toBe('no-store');
+    expect(cfgRes.headers.get('x-content-type-options')).toBe('nosniff');
     const cfgBody = (await cfgRes.json()) as Record<string, unknown>;
     expect(cfgBody).not.toHaveProperty('geminiApiKey');
     expect(cfgBody.limits).toMatchObject({ maxAttachmentCount: 3, maxAttachmentMb: 4 });
@@ -104,6 +106,43 @@ describe('Healthz, Config, 404 Envelope, Request ID, and CSP Proxy Security', ()
     });
     const hugeClRes = await triagePost(hugeClReq);
     expect(hugeClRes.status).toBe(413);
+
+    const crossSiteFetchRes = await triagePost(
+      new Request('http://localhost/api/triage', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' },
+        body: '{}',
+      }),
+    );
+    expect(crossSiteFetchRes.status).toBe(403);
+
+    const crossRefererRes = await triagePost(
+      new Request('http://localhost/api/triage', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', referer: 'https://evil.example.org/pwn' },
+        body: '{}',
+      }),
+    );
+    expect(crossRefererRes.status).toBe(403);
+
+    const invalidRefererRes = await triagePost(
+      new Request('http://localhost/api/triage', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', referer: 'not-a-valid-url' },
+        body: '{}',
+      }),
+    );
+    expect(invalidRefererRes.status).toBe(403);
+
+    const streamlessOversized = {
+      body: null,
+      headers: new Headers({ 'content-type': 'application/json', host: 'localhost:3000' }),
+      text: () => Promise.resolve('a'.repeat(19 * 1024 * 1024)),
+      signal: new AbortController().signal,
+      method: 'POST',
+    } as unknown as Request;
+    const hugeBodyRes = await triagePost(streamlessOversized);
+    expect(hugeBodyRes.status).toBe(413);
     vi.unstubAllEnvs();
   });
 
@@ -112,6 +151,8 @@ describe('Healthz, Config, 404 Envelope, Request ID, and CSP Proxy Security', ()
     expect(prodHttpCsp).not.toContain('unsafe-inline');
     expect(prodHttpCsp).toContain("'nonce-abc123'");
     expect(prodHttpCsp).toContain("object-src 'none'");
+    expect(prodHttpCsp).toContain("worker-src 'self'");
+    expect(prodHttpCsp).toContain("media-src 'self' blob:");
     expect(prodHttpCsp).toContain("frame-ancestors 'none'");
     expect(prodHttpCsp).not.toContain('upgrade-insecure-requests');
 
@@ -126,6 +167,8 @@ describe('Healthz, Config, 404 Envelope, Request ID, and CSP Proxy Security', ()
 
     const headersFile = fs.readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
     expect(headersFile).toContain('X-Content-Type-Options: nosniff');
+    expect(headersFile).toContain('Cross-Origin-Opener-Policy: same-origin');
+    expect(headersFile).toContain('Cross-Origin-Resource-Policy: same-origin');
     expect(headersFile).toContain('Cache-Control: public, max-age=31536000, immutable');
   });
 });

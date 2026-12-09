@@ -9,7 +9,7 @@ import {
 import { loadServerConfig } from '@/shared/configuration/env';
 import { AppError, normalizeUnknownError } from '@/shared/errors/app-error';
 import { logEvent } from '@/shared/utilities/logger';
-import { isValidRequestId } from '@/shared/utilities/safe';
+import { isRequestOriginPermitted, isValidRequestId } from '@/shared/utilities/safe';
 import { MAX_ATTACHMENT_MB, MAX_REQUEST_BODY_BYTES } from '@/shared/validation/constants';
 
 function resolveClientIdentifier(request: Request): string {
@@ -21,18 +21,6 @@ function resolveClientIdentifier(request: Request): string {
     }
   }
   return request.headers.get('x-real-ip') ?? 'local-client';
-}
-
-function isOriginPermitted(request: Request, allowedOrigins: readonly string[]): boolean {
-  const origin = request.headers.get('origin');
-  if (!origin) {
-    return true;
-  }
-  const host = request.headers.get('host');
-  if (host && (origin === `http://${host}` || origin === `https://${host}`)) {
-    return true;
-  }
-  return allowedOrigins.includes(origin);
 }
 
 function payloadTooLargeError(): AppError {
@@ -47,7 +35,11 @@ function payloadTooLargeError(): AppError {
 
 async function readBoundedBodyText(request: Request): Promise<string> {
   if (!request.body) {
-    return request.text();
+    const text = await request.text();
+    if (Buffer.byteLength(text, 'utf8') > MAX_REQUEST_BODY_BYTES) {
+      throw payloadTooLargeError();
+    }
+    return text;
   }
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -108,7 +100,7 @@ async function parseJsonPayload(request: Request): Promise<unknown> {
 
 function enforceSecurityAndRateLimit(request: Request): TriageRuntimeServices {
   const config = loadServerConfig();
-  if (!isOriginPermitted(request, config.allowedOrigins)) {
+  if (!isRequestOriginPermitted(request, config.allowedOrigins)) {
     throw new AppError({
       code: 'AUTHORIZATION_ERROR',
       httpStatus: 403,
@@ -151,6 +143,7 @@ function buildErrorResponse(error: unknown, requestId: string, startMs: number):
   const headers: Record<string, string> = {
     'X-Request-Id': requestId,
     'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
   };
   if (normalized.code === 'RATE_LIMITED') {
     headers['Retry-After'] = String(normalized.retryAfterSeconds ?? 60);
@@ -196,6 +189,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       headers: {
         'X-Request-Id': requestId,
         'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {

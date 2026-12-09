@@ -14,7 +14,7 @@ function AttachmentListItem(props: {
   return (
     <li className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 p-2">
       <div className="flex min-w-0 items-center gap-2.5">
-        {attachment.previewUrl ? (
+        {attachment.previewUrl && attachment.previewUrl.startsWith('blob:') ? (
           <Image
             src={attachment.previewUrl}
             alt={`Preview of attached evidence ${attachment.fileName}`}

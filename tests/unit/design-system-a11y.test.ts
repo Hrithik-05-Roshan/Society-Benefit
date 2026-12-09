@@ -51,6 +51,10 @@ describe('Single-Owner CSS Tokens, Self-Hosted Fonts, WCAG Contrast, and Axe-Cor
     for (const [token, owners] of tokenOwners.entries()) {
       expect(owners, `Duplicate CSS token owner found for ${token}`).toEqual(['base.css']);
     }
+
+    const baseCss = fs.readFileSync(path.join(stylesDir, 'base.css'), 'utf8');
+    expect(baseCss).toContain('@media (forced-colors: active)');
+    expect(baseCss).toContain('@media print');
   });
 
   it('meets WCAG 2.2 AA (>= 4.5:1) luminance contrast across all palette token pairings', () => {
@@ -74,6 +78,7 @@ describe('Single-Owner CSS Tokens, Self-Hosted Fonts, WCAG Contrast, and Axe-Cor
 
   it('passes direct axe-core WCAG scans on LandingPageView, WorkspaceShell, and NotFoundPage', async () => {
     const landingView = render(createElement(LandingPageView));
+    expect(landingView.container.querySelector('#main-content')).toHaveAttribute('tabindex', '-1');
     const landingAudit = await axe.run(landingView.container, {
       rules: { region: { enabled: false } },
     });
@@ -83,6 +88,7 @@ describe('Single-Owner CSS Tokens, Self-Hosted Fonts, WCAG Contrast, and Axe-Cor
     const workspaceView = render(
       createElement(WorkspaceProvider, null, createElement(WorkspaceShell, { activeView: 'overview' })),
     );
+    expect(workspaceView.container.querySelector('#main-content')).toHaveAttribute('tabindex', '-1');
     const workspaceAudit = await axe.run(workspaceView.container, {
       rules: { region: { enabled: false } },
     });
@@ -90,6 +96,7 @@ describe('Single-Owner CSS Tokens, Self-Hosted Fonts, WCAG Contrast, and Axe-Cor
     workspaceView.unmount();
 
     const notFoundView = render(createElement(NotFoundPage));
+    expect(notFoundView.container.querySelector('#main-content')).toHaveAttribute('tabindex', '-1');
     const nfAudit = await axe.run(notFoundView.container);
     expect(nfAudit.violations).toEqual([]);
   }, 15000);

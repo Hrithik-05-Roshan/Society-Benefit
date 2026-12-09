@@ -66,4 +66,3 @@ export function parseWorkspaceView(segments?: readonly string[]): WorkspaceView 
   }
   return null;
 }
-

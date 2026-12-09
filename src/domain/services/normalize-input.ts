@@ -87,9 +87,7 @@ function computeSimpleDigest(value: string): string {
 }
 
 function buildCombinedNarrative(parts: ReadonlyArray<readonly [string, string | undefined]>): string {
-  return parts
-    .flatMap(([label, value]) => (value && value.length > 0 ? [`[${label}]\n${value}`] : []))
-    .join('\n\n');
+  return parts.flatMap(([label, value]) => (value && value.length > 0 ? [`[${label}]\n${value}`] : [])).join('\n\n');
 }
 
 export function normalizeTriageInput(params: {

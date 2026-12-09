@@ -223,6 +223,11 @@ describe('Editorial Landing, Charts, Evidence Table, Workspace Shell, and 404 UI
     const menuBtn = screen.getByRole('button', { name: /Open workspace navigation menu/i });
     await user.click(menuBtn);
     expect(document.getElementById('main-content')).toHaveAttribute('inert');
+    await user.click(screen.getByRole('link', { name: 'Safety Rules' }));
+    expect(document.getElementById('main-content')).not.toHaveAttribute('inert');
+
+    await user.click(menuBtn);
+    await user.click(screen.getByRole('link', { name: 'Evidence Ledger' }));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(menuBtn).toHaveFocus();
 

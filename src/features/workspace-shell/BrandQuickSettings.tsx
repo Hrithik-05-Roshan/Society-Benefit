@@ -19,7 +19,7 @@ function QuickSettingsPopover(props: {
           type="button"
           onClick={props.onClose}
           aria-label="Close workspace settings"
-          className="rounded p-1 text-slate-600 hover:bg-slate-100"
+          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

@@ -11,7 +11,8 @@ function respondNotFound(request: Request): NextResponse {
     code: 'NOT_FOUND',
     httpStatus: 404,
     userMessage: 'No API endpoint matches this route.',
-    recoveryGuidance: 'Check the CivicBridge OpenAPI contract for supported endpoints (/api/health, /api/config, /api/triage).',
+    recoveryGuidance:
+      'Check the CivicBridge OpenAPI contract for supported endpoints (/api/health, /api/config, /api/triage).',
     retryable: false,
   });
 
@@ -27,6 +28,7 @@ function respondNotFound(request: Request): NextResponse {
     headers: {
       'X-Request-Id': requestId,
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }
@@ -50,4 +52,3 @@ export function PATCH(request: Request): NextResponse {
 export function DELETE(request: Request): NextResponse {
   return respondNotFound(request);
 }
-

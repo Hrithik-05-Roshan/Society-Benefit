@@ -15,6 +15,8 @@ export function buildContentSecurityPolicy(params: {
     scriptSrc,
     styleSrc,
     "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "worker-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
@@ -61,4 +63,3 @@ export const config = {
     },
   ],
 };
-

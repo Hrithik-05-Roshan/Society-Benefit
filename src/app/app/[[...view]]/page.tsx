@@ -11,4 +11,3 @@ export default async function WorkspaceViewPage(props: {
   }
   return <WorkspaceShell activeView={activeView} />;
 }
-

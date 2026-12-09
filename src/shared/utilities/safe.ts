@@ -43,3 +43,40 @@ export function sanitizeCsvCell(rawValue: string | number | boolean): string {
   const escaped = guarded.replace(/"/g, '""');
   return `"${escaped}"`;
 }
+
+export function sanitizeFileSlug(rawValue: string, fallback = 'brief'): string {
+  const cleaned = rawValue.slice(0, 16).replace(/[^A-Za-z0-9_-]/g, '');
+  return cleaned.length > 0 ? cleaned : fallback;
+}
+
+function matchesAllowedOrigin(originValue: string, host: string | null, allowedOrigins: readonly string[]): boolean {
+  if (host && (originValue === `http://${host}` || originValue === `https://${host}`)) {
+    return true;
+  }
+  return allowedOrigins.includes(originValue);
+}
+
+function readRefererOrigin(request: Request): string | null {
+  const referer = request.headers.get('referer');
+  if (!referer) {
+    return null;
+  }
+  try {
+    return new URL(referer).origin;
+  } catch {
+    return 'invalid-referer';
+  }
+}
+
+export function isRequestOriginPermitted(request: Request, allowedOrigins: readonly string[]): boolean {
+  const host = request.headers.get('host');
+  const origin = request.headers.get('origin');
+  if (origin) {
+    return matchesAllowedOrigin(origin, host, allowedOrigins);
+  }
+  if (request.headers.get('sec-fetch-site') === 'cross-site') {
+    return false;
+  }
+  const refOrigin = readRefererOrigin(request);
+  return refOrigin ? matchesAllowedOrigin(refOrigin, host, allowedOrigins) : true;
+}

@@ -102,7 +102,11 @@ export function WorkspaceInspector(props: {
           <span>
             Filter: <strong>{props.searchQuery}</strong>
           </span>
-          <button type="button" onClick={props.onClearSearch} className="font-semibold underline">
+          <button
+            type="button"
+            onClick={props.onClearSearch}
+            className="inline-flex min-h-8 min-w-11 items-center justify-center rounded px-2 py-1 font-semibold underline hover:bg-blue-100"
+          >
             Clear
           </button>
         </div>

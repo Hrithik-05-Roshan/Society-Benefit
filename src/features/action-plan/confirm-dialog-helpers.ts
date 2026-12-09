@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type React from 'react';
 import { buildTriageBriefCsv, buildTriageBriefJsonPayload } from '@/domain/policies/brief-export';
+import { sanitizeFileSlug } from '@/shared/utilities/safe';
 import type { VerifiedActionPlan } from '@/shared/validation/triage-plan-schema';
 
 function triggerFileDownload(fileName: string, mimeType: string, content: string): void {
@@ -10,6 +11,7 @@ function triggerFileDownload(fileName: string, mimeType: string, content: string
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
+  anchor.rel = 'noopener noreferrer';
   anchor.download = fileName;
   anchor.click();
   URL.revokeObjectURL(url);
@@ -17,16 +19,14 @@ function triggerFileDownload(fileName: string, mimeType: string, content: string
 
 export function triggerJsonDownload(plan: VerifiedActionPlan, confirmedIds: readonly string[]): void {
   const payload = buildTriageBriefJsonPayload(plan, confirmedIds, new Date().toISOString());
-  triggerFileDownload(
-    `civicbridge-brief-${plan.requestId.slice(0, 8)}.json`,
-    'application/json',
-    JSON.stringify(payload, null, 2),
-  );
+  const slug = sanitizeFileSlug(plan.requestId.slice(0, 8));
+  triggerFileDownload(`civicbridge-brief-${slug}.json`, 'application/json', JSON.stringify(payload, null, 2));
 }
 
 export function triggerCsvDownload(plan: VerifiedActionPlan, confirmedIds: readonly string[]): void {
   const csv = buildTriageBriefCsv(plan, confirmedIds);
-  triggerFileDownload(`civicbridge-brief-${plan.requestId.slice(0, 8)}.csv`, 'text/csv;charset=utf-8', csv);
+  const slug = sanitizeFileSlug(plan.requestId.slice(0, 8));
+  triggerFileDownload(`civicbridge-brief-${slug}.csv`, 'text/csv;charset=utf-8', csv);
 }
 
 function resolveWrapFocusTarget(

@@ -7,6 +7,7 @@ import { buildTriageBriefCsv } from '@/domain/policies/brief-export';
 import { computePlanMetrics } from '@/domain/policies/plan-metrics';
 import { EvidenceDataTable, PlanKpiStrip } from '@/features/action-plan';
 import { TriageWorkspace } from '@/features/triage-workspace';
+import { sanitizeFileSlug } from '@/shared/utilities/safe';
 import { MethodologyView, RulesView } from './RulesAndMethodologyViews';
 import { SidebarNav } from './SidebarNav';
 import { WorkspaceInspector } from './WorkspaceInspector';
@@ -19,7 +20,8 @@ function triggerCsvLedgerDownload(requestId: string, csv: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `civicbridge-evidence-${requestId.slice(0, 8)}.csv`;
+  link.rel = 'noopener noreferrer';
+  link.download = `civicbridge-evidence-${sanitizeFileSlug(requestId.slice(0, 8))}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -98,7 +100,7 @@ function WorkspaceMainHeader() {
 function WorkspaceMainArea(props: { readonly activeView: WorkspaceView }) {
   const ws = useSharedWorkspace();
   return (
-    <main id="main-content" className="main-panel" inert={ws.drawerOpen ? true : undefined}>
+    <main id="main-content" tabIndex={-1} className="main-panel" inert={ws.drawerOpen ? true : undefined}>
       <WorkspaceMainHeader />
       <div className="workspace-content-grid">
         <div className="min-w-0">
