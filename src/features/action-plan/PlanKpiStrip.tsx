@@ -34,9 +34,9 @@ export function PlanKpiStrip(props: { readonly metrics: PlanMetricsSummary }) {
     <section aria-label="Triage plan verification summary metrics" className="kpi-grid">
       {items.map((item) => (
         <div key={item.label} className="kpi-card">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{item.label}</p>
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-300">{item.label}</p>
           <p className="kpi-value">{item.value}</p>
-          <p className="mt-1 text-xs text-slate-600">{item.hint}</p>
+          <p className="mt-1 text-xs text-slate-300">{item.hint}</p>
         </div>
       ))}
     </section>

@@ -23,16 +23,16 @@ const BUCKET_BADGE_CLASS: Readonly<Record<EpistemicItem['bucket'], string>> = {
 function EpistemicRow(props: { readonly item: EpistemicItem }) {
   const { item } = props;
   return (
-    <li className="rounded-md border border-slate-200 bg-white p-3 text-sm">
+    <li className="cb-cmd-subcard p-3.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           className={`inline-block rounded border px-2 py-0.5 text-[11px] font-bold ${BUCKET_BADGE_CLASS[item.bucket]}`}
         >
           {BUCKET_LABELS[item.bucket]}
         </span>
-        <span className="text-xs text-slate-600">{item.sourceReference}</span>
+        <span className="font-mono text-xs text-slate-300">{item.sourceReference}</span>
       </div>
-      <p className="mt-1.5 text-slate-900">{item.statement}</p>
+      <p className="mt-1.5 text-slate-100">{item.statement}</p>
     </li>
   );
 }
@@ -52,18 +52,18 @@ export function EpistemicSection(props: { readonly items: readonly EpistemicItem
             onClick={() => {
               setFilter(bucket);
             }}
-            className={`min-h-9 rounded-md border px-3 py-1 text-xs font-semibold ${
+            className={
               filter === bucket
-                ? 'border-blue-700 bg-blue-700 text-white'
-                : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
-            }`}
+                ? 'muse-cta-white min-h-9 px-3.5 py-1.5 text-xs'
+                : 'cb-cmd-btn min-h-9 px-3.5 py-1.5 text-xs'
+            }
           >
             {BUCKET_LABELS[bucket]}
           </button>
         ))}
       </div>
       {visibleItems.length === 0 ? (
-        <p className="text-sm text-slate-600">No items recorded under {BUCKET_LABELS[filter]}.</p>
+        <p className="text-sm text-slate-300">No items recorded under {BUCKET_LABELS[filter]}.</p>
       ) : (
         <ul className="space-y-2">
           {visibleItems.map((item) => (

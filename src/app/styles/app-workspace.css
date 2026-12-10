@@ -1,8 +1,10 @@
 .analytics-chart-card {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-card);
-  background-color: var(--bg-surface);
-  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-dark-strong);
+  background-color: rgba(10, 14, 34, 0.84);
+  backdrop-filter: blur(16px);
+  color: var(--ink-on-dark);
+  padding: 1.35rem;
 }
 
 .analytics-svg {
@@ -20,23 +22,28 @@
 .search-input {
   width: 100%;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--ink-primary);
+  border: 1px solid var(--border-dark-strong);
+  background-color: rgba(2, 6, 24, 0.88);
+  color: var(--ink-on-dark);
   font-size: 0.8125rem;
-  padding: 0.5rem 2.75rem 0.5rem 0.7rem;
+  padding: 0.5rem 2.9rem 0.5rem 0.75rem;
   min-height: 40px;
+}
+
+.search-input::placeholder {
+  color: var(--ink-on-dark-muted);
 }
 
 .search-shortcut-hint {
   position: absolute;
   right: 0.55rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-sidebar);
-  color: var(--ink-muted);
-  font-size: 0.7rem;
+  border: 1px solid var(--border-dark-strong);
+  background-color: var(--bg-dark-elevated);
+  color: var(--ink-on-dark-muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   font-weight: 600;
-  padding: 0.1rem 0.35rem;
+  padding: 0.1rem 0.38rem;
   pointer-events: none;
 }

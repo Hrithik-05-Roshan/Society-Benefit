@@ -61,7 +61,7 @@ function EvidenceRows(props: { readonly records: readonly EvidenceRecord[] }) {
         const href = safeHttpUrl(rec.sourceUrl);
         return (
           <tr key={rec.claimId}>
-            <th scope="row" className="font-semibold text-slate-950">
+            <th scope="row" className="font-semibold text-white">
               {rec.claimValue}
             </th>
             <td>
@@ -69,22 +69,22 @@ function EvidenceRows(props: { readonly records: readonly EvidenceRecord[] }) {
             </td>
             <td className="tabular">{rec.freshnessStatus}</td>
             <td>
-              <span>{rec.sourceName}</span>
+              <span className="text-slate-100">{rec.sourceName}</span>
               {href && (
                 <a
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 underline"
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-300 underline hover:text-blue-200"
                 >
                   Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               )}
             </td>
             <td>
-              <p>{rec.finding}</p>
+              <p className="text-slate-200">{rec.finding}</p>
               {rec.missingEvidence.length > 0 && (
-                <p className="mt-1 text-xs font-medium text-amber-900">Missing: {rec.missingEvidence.join('; ')}</p>
+                <p className="mt-1 text-xs font-medium text-amber-300">Missing: {rec.missingEvidence.join('; ')}</p>
               )}
             </td>
           </tr>
@@ -170,7 +170,7 @@ export function EvidenceDataTable(props: {
 
   if (sorted.length === 0) {
     return (
-      <p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+      <p className="cb-cmd-subcard p-4 text-sm text-slate-300">
         No verification records match the current triage plan or search filter.
       </p>
     );

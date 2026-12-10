@@ -36,11 +36,11 @@ export interface TriageInputFormProps {
 
 function IntakeHeader() {
   return (
-    <div className="space-y-1 border-b border-slate-200 pb-4">
-      <h2 id="intake-heading" className="text-lg font-bold text-slate-950">
+    <div className="space-y-1 border-b border-white/15 pb-4">
+      <h2 id="intake-heading" className="font-editorial text-2xl text-white">
         1. Unstructured Input Capture
       </h2>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-slate-300">
         Paste messy care notes, utility/eviction letters, weather/hazard updates, dictate voice context, or attach
         photos/PDFs.
       </p>
@@ -109,7 +109,7 @@ function TriageFormBody(props: TriageInputFormProps) {
         onClientError={props.onClientError}
       />
       {props.clientError && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+        <p role="alert" className="rounded-lg border border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-100">
           {props.clientError}
         </p>
       )}
@@ -126,7 +126,7 @@ function TriageFormBody(props: TriageInputFormProps) {
 
 export function TriageInputForm(props: TriageInputFormProps) {
   return (
-    <section aria-labelledby="intake-heading" className="rounded-xl border border-slate-300 bg-white p-5 shadow-xs">
+    <section aria-labelledby="intake-heading" className="cb-cmd-card">
       <IntakeHeader />
       <div className="mt-4 space-y-5">
         <ScenarioSelector onSelect={props.onApplyScenario} />

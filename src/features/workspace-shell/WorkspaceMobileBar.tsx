@@ -83,11 +83,11 @@ export function WorkspaceMobileBar(props: {
   return (
     <>
       <header className="mobilebar">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white">
+        <div className="flex items-center gap-2.5">
+          <span className="landing-brand-badge">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="text-sm font-bold text-slate-950">CivicBridge Workspace</span>
+          <span className="text-sm font-bold text-white">CivicBridge Workspace</span>
         </div>
         <button
           ref={menuBtnRef}
@@ -96,7 +96,7 @@ export function WorkspaceMobileBar(props: {
           aria-expanded={props.drawerOpen}
           aria-controls="workspace-sidebar"
           onClick={props.onOpenDrawer}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900"
+          className="muse-menu-trigger"
         >
           <Menu className="h-4 w-4" aria-hidden="true" />
           Menu

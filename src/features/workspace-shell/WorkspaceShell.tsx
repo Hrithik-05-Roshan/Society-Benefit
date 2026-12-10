@@ -36,10 +36,10 @@ function EvidenceDirectoryView(props: { readonly searchQuery: string }) {
       <section aria-labelledby="evidence-directory-heading" className="editorial-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="evidence-directory-heading" className="font-editorial text-2xl text-slate-950">
+            <h2 id="evidence-directory-heading" className="font-editorial text-3xl text-white">
               Independent Verification Evidence Ledger
             </h2>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-slate-300">
               Sort OpenFDA, NWS, Open-Meteo, and deterministic rule checks or export a formula-safe CSV ledger.
             </p>
           </div>
@@ -88,11 +88,19 @@ function renderActiveView(params: {
 
 function WorkspaceMainHeader() {
   return (
-    <div className="mb-4 border-b border-slate-300/80 pb-3">
-      <h1 className="font-editorial text-3xl text-slate-950">CivicBridge Triage Command</h1>
-      <p className="text-xs text-slate-700">
-        Unstructured-to-verified health, hazard, and civic triage with deterministic policy gating.
-      </p>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/15 pb-4">
+      <div>
+        <p className="font-mono text-xs uppercase tracking-widest text-slate-300">
+          CivicBridge Command · Societal Safety Bridge
+        </p>
+        <h1 className="font-editorial mt-1 text-4xl text-white">CivicBridge Triage Command</h1>
+        <p className="mt-0.5 text-sm text-slate-300">
+          Unstructured-to-verified health, hazard, and civic triage with deterministic policy gating.
+        </p>
+      </div>
+      <div className="muse-aurora-frame">
+        <span className="muse-aurora-inner font-mono text-xs">Strict Zod · Nonced CSP · OpenFDA · NWS</span>
+      </div>
     </div>
   );
 }

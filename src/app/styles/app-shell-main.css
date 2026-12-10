@@ -1,14 +1,15 @@
 .main-panel {
   min-width: 0;
-  padding: 1.5rem;
-  background:
-    radial-gradient(circle at 92% 6%, rgba(219, 234, 254, 0.55) 0%, transparent 38%),
-    radial-gradient(circle at 8% 88%, rgba(236, 253, 245, 0.45) 0%, transparent 42%), var(--bg-canvas);
+  padding: 1.75rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-dark-subtle);
+  background: var(--gradient-midnight-hero);
+  color: var(--ink-on-dark);
 }
 
 .workspace-content-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
+  grid-template-columns: minmax(0, 1fr) 295px;
   gap: 1.25rem;
   align-items: start;
 }
@@ -16,10 +17,12 @@
 .profile-card {
   position: sticky;
   top: 1.5rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-card);
-  background-color: var(--bg-surface);
-  padding: 1.15rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-dark-strong);
+  background-color: rgba(10, 14, 34, 0.86);
+  backdrop-filter: blur(16px);
+  color: var(--ink-on-dark);
+  padding: 1.2rem;
 }
 
 .kpi-grid {
@@ -29,25 +32,27 @@
 }
 
 .kpi-card {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  padding: 0.9rem 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-dark-subtle);
+  background-color: rgba(10, 14, 34, 0.78);
+  padding: 1rem 1.1rem;
   transition:
-    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.2s ease;
 }
 
 .kpi-card:hover {
   transform: translateY(-2px);
-  border-color: var(--ink-primary);
+  border-color: var(--border-dark-strong);
 }
 
 .kpi-value {
   margin-top: 0.25rem;
-  font-size: 1.55rem;
-  font-weight: 700;
-  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 2.15rem;
+  line-height: 1.05;
+  color: var(--ink-on-dark);
   font-variant-numeric: tabular-nums;
 }
 
@@ -63,6 +68,8 @@
 
 @media (max-width: 768px) {
   .main-panel {
+    border-radius: 0;
+    border: 0;
     padding: 1rem;
   }
 

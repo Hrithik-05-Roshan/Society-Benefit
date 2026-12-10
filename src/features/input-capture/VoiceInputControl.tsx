@@ -56,7 +56,7 @@ function VoiceHeaderBar(props: {
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <label htmlFor="voice-transcript-input" className="text-sm font-semibold text-slate-900">
+      <label htmlFor="voice-transcript-input" className="text-sm font-semibold text-white">
         Voice Dictation / Spoken Transcript (Optional)
       </label>
       <button
@@ -64,12 +64,12 @@ function VoiceHeaderBar(props: {
         onClick={props.onToggle}
         disabled={!props.speechSupported}
         aria-pressed={props.isListening}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+        className="cb-cmd-btn"
       >
         {props.isListening ? (
-          <MicOff className="h-4 w-4 text-red-700" aria-hidden="true" />
+          <MicOff className="h-4 w-4 text-red-300" aria-hidden="true" />
         ) : (
-          <Mic className="h-4 w-4 text-blue-700" aria-hidden="true" />
+          <Mic className="h-4 w-4 text-blue-300" aria-hidden="true" />
         )}
         {getDictationButtonLabel(props.isListening, props.speechSupported)}
       </button>
@@ -176,10 +176,10 @@ export function VoiceInputControl(props: {
           props.onTranscriptChange(e.target.value.slice(0, MAX_INPUT_TEXT_LENGTH));
         }}
         placeholder="Speak using Start Voice Dictation or type/paste a voice memo transcript here..."
-        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500"
+        className="cb-cmd-input"
       />
       {voice.statusMessage && (
-        <p className="text-xs text-slate-700" aria-live="polite">
+        <p className="text-xs text-slate-300" aria-live="polite">
           {voice.statusMessage}
         </p>
       )}

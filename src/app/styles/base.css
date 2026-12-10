@@ -112,7 +112,8 @@
   }
 
   .muse-dark-band :focus-visible,
-  .muse-menu-dialog :focus-visible {
+  .muse-menu-dialog :focus-visible,
+  .app-shell :focus-visible {
     outline: 2px solid var(--ink-on-dark);
     outline-offset: 3px;
     box-shadow: 0 0 0 5px rgba(64, 119, 227, 0.65);
@@ -140,6 +141,10 @@
   font-weight: 500;
   color: var(--ink-muted);
   margin-top: 0.25rem;
+}
+
+.app-shell .field-caption {
+  color: var(--ink-on-dark-muted);
 }
 
 .skip-link {

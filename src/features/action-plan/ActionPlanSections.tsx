@@ -8,18 +8,18 @@ export function PlanDisclosures(props: { readonly plan: VerifiedActionPlan }) {
   return (
     <div className="space-y-2">
       {props.plan.isTestFixtureResponse && (
-        <p className="rounded-md border border-amber-700 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+        <p className="rounded-lg border border-amber-400/60 bg-amber-950/75 px-3 py-2 text-xs font-semibold text-amber-100">
           Test Fixture Mode Active: Extraction produced by local deterministic test fixtures, not a live Gemini API
           call.
         </p>
       )}
       {props.plan.isSyntheticDemo && (
-        <p className="rounded-md border border-blue-700 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-950">
+        <p className="rounded-lg border border-blue-400/60 bg-blue-950/75 px-3 py-2 text-xs font-semibold text-blue-100">
           Demonstration Data (Synthetic): Names, notes, and scenarios shown are synthetic examples.
         </p>
       )}
       {props.plan.promptInjectionBlocked && (
-        <p className="rounded-md border border-slate-700 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-950">
+        <p className="rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-slate-100">
           Security Guard Active: Instruction-override phrasing in untrusted input was isolated and ignored.
         </p>
       )}
@@ -34,14 +34,14 @@ export function SafetyBannerCard(props: { readonly banner: VerifiedActionPlan['i
   return (
     <section
       aria-label="Immediate safety escalation"
-      className="rounded-xl border-2 border-red-800 bg-red-50 p-4 text-red-950"
+      className="rounded-xl border-2 border-red-400 bg-red-950/85 p-4 text-red-100"
     >
       <div className="flex items-start gap-3">
-        <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
+        <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-red-300" aria-hidden="true" />
         <div className="space-y-2">
-          <h3 className="text-base font-bold">{props.banner.headline}</h3>
+          <h3 className="text-base font-bold text-white">{props.banner.headline}</h3>
           <p className="text-sm">{props.banner.instructions}</p>
-          <ul className="space-y-1 text-sm font-semibold">
+          <ul className="space-y-1 text-sm font-semibold text-white">
             {props.banner.emergencyContacts.map((c) => (
               <li key={c.number}>
                 {c.label}: <span className="underline">{c.number}</span> ({c.scope})
@@ -56,18 +56,18 @@ export function SafetyBannerCard(props: { readonly banner: VerifiedActionPlan['i
 
 export function SummaryCard(props: { readonly plan: VerifiedActionPlan }) {
   return (
-    <section aria-labelledby="summary-heading" className="space-y-3 rounded-xl border border-slate-300 bg-white p-5">
+    <section aria-labelledby="summary-heading" className="cb-cmd-card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="summary-heading" className="text-base font-bold text-slate-950">
+        <h3 id="summary-heading" className="font-editorial text-2xl text-white">
           2. Structured Intent &amp; Risk Assessment
         </h3>
         <RiskBadge level={props.plan.riskLevel} />
       </div>
-      <p className="text-sm font-medium text-slate-900">{props.plan.situationSummary}</p>
-      <p className="text-sm text-slate-700">
-        <span className="font-semibold text-slate-900">Inferred Intent:</span> {props.plan.primaryIntent}
+      <p className="text-sm font-medium text-white">{props.plan.situationSummary}</p>
+      <p className="text-sm text-slate-200">
+        <span className="font-semibold text-white">Inferred Intent:</span> {props.plan.primaryIntent}
       </p>
-      <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
+      <ul className="list-disc space-y-1 pl-5 text-xs text-slate-300">
         {props.plan.riskRationale.map((reason) => (
           <li key={reason}>{reason}</li>
         ))}
@@ -90,12 +90,12 @@ export function ClarifyForm(props: {
           setText('');
         }
       }}
-      className="space-y-2 rounded-lg border border-slate-300 bg-slate-50 p-4"
+      className="cb-cmd-card space-y-2.5"
     >
-      <label htmlFor="clarification-input" className="block text-sm font-semibold text-slate-900">
+      <label htmlFor="clarification-input" className="block text-sm font-semibold text-white">
         Provide Missing Details &amp; Re-Verify
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2.5 sm:flex-row">
         <input
           id="clarification-input"
           type="text"
@@ -105,12 +105,12 @@ export function ClarifyForm(props: {
             setText(e.target.value);
           }}
           placeholder="Add dosage times, exact intersection, or utility provider name..."
-          className="min-h-10 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500"
+          className="cb-cmd-input min-h-10 flex-1"
         />
         <button
           type="submit"
           disabled={props.isLoading || text.trim().length === 0}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-600"
+          className="muse-cta-white border-0 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           Re-Verify Plan
@@ -122,11 +122,8 @@ export function ClarifyForm(props: {
 
 export function LimitationsCard(props: { readonly plan: VerifiedActionPlan }) {
   return (
-    <section
-      aria-labelledby="limits-heading"
-      className="rounded-xl border border-slate-300 bg-slate-100 p-4 text-xs text-slate-800"
-    >
-      <h3 id="limits-heading" className="font-bold text-slate-950">
+    <section aria-labelledby="limits-heading" className="cb-cmd-subcard p-4 text-xs text-slate-300">
+      <h3 id="limits-heading" className="font-bold text-white">
         Important Limitations &amp; Telemetry
       </h3>
       <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -134,7 +131,7 @@ export function LimitationsCard(props: { readonly plan: VerifiedActionPlan }) {
           <li key={lim}>{lim}</li>
         ))}
       </ul>
-      <p className="mt-2 text-slate-700">
+      <p className="mt-2 font-mono text-slate-300">
         Model: {props.plan.modelUsed} · Total Latency: {props.plan.latencyMs.total} ms (Extraction:{' '}
         {props.plan.latencyMs.extraction} ms, Verification: {props.plan.latencyMs.verification} ms)
       </p>
