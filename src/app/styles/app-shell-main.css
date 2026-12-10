@@ -9,20 +9,18 @@
 
 .workspace-content-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 295px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
 
 .profile-card {
-  position: sticky;
-  top: 1.5rem;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-dark-strong);
-  background-color: rgba(10, 14, 34, 0.86);
-  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-dark-subtle);
+  background-color: rgba(10, 14, 34, 0.72);
+  backdrop-filter: blur(12px);
   color: var(--ink-on-dark);
-  padding: 1.2rem;
+  padding: 1rem 1.25rem;
 }
 
 .kpi-grid {
@@ -48,10 +46,10 @@
 
 .kpi-value {
   margin-top: 0.25rem;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 2.15rem;
-  line-height: 1.05;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.1;
   color: var(--ink-on-dark);
   font-variant-numeric: tabular-nums;
 }

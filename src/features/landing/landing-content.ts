@@ -3,7 +3,6 @@ export interface WorkflowStepItem {
   readonly tag: string;
   readonly title: string;
   readonly summary: string;
-  readonly detail: string;
   readonly imageSrc: string;
   readonly imageAlt: string;
   readonly cursorLabel: string;
@@ -15,55 +14,37 @@ export interface DomainCaseStudy {
   readonly domain: string;
   readonly title: string;
   readonly summary: string;
-  readonly safeguards: readonly string[];
   readonly imageSrc: string;
   readonly imageAlt: string;
-  readonly photoCredit: string;
   readonly badgeText: string;
 }
-
-export const MARQUEE_AUTHORITIES: readonly string[] = [
-  'OpenFDA Drug Labels',
-  'National Weather Service Alerts',
-  'Open-Meteo Live Hydrology',
-  'Deterministic Red-Flag Guard',
-  '4-Bucket Epistemic Ledger',
-  'Magic-Byte Upload Verification',
-  'Human-Confirmed Brief Export',
-];
 
 export const WORKFLOW_STEPS: readonly WorkflowStepItem[] = [
   {
     step: '01',
-    tag: 'Unstructured Intake',
-    title: 'Drop messy notes, voice, or photos',
-    summary:
-      'Caregivers rarely write tidy forms in a crisis. Paste urgent messages, dictate via Web Speech, or attach pill bottle photos and PDF notices.',
-    detail: 'Up to 3 binary-verified files (PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM), max 4 MB each.',
+    tag: 'Share',
+    title: 'Add notes, voice, or files',
+    summary: 'Paste a message, speak out loud, or attach up to 3 photos, PDFs, or audio clips.',
     imageSrc: '/images/triage-caregiver.jpg',
-    imageAlt: 'Caregiver holding hands with an elderly person in a wheelchair during home support',
-    cursorLabel: 'Intake',
+    imageAlt: 'Caregiver holding hands with an elderly person in a wheelchair',
+    cursorLabel: 'Start',
   },
   {
     step: '02',
-    tag: 'Deterministic + Live Checks',
-    title: 'Cross-verify with public authorities',
-    summary:
-      'Deterministic red-flag rules inspect input before and after Gemini extraction, while OpenFDA, NWS, and Open-Meteo check every claim live.',
-    detail: 'Flags anticoagulant + NSAID bleeding risks, acetaminophen stacking, flash floods, and downed wires.',
+    tag: 'Check',
+    title: 'Automatic safety & fact checks',
+    summary: 'Cross-checks FDA medication warnings, live weather alerts, and built-in danger rules.',
     imageSrc: '/images/triage-tablet.jpg',
-    imageAlt: 'Clinician reviewing diagnostic scan findings on a digital tablet with a caregiver',
+    imageAlt: 'Doctor reviewing medical details on a tablet with a family caregiver',
     cursorLabel: 'Verify',
   },
   {
     step: '03',
-    tag: 'Human Command',
-    title: 'Act only on evidence-tiered guidance',
-    summary:
-      'Receive a structured checklist separating verified facts from open unknowns—highlighting 911/988/211 escalation when needed, never autonomous orders.',
-    detail: 'Requires manual checkbox confirmation before exporting JSON or formula-safe CSV responder briefs.',
+    tag: 'Act',
+    title: 'Clear, safe next steps',
+    summary: 'Get a simple checklist showing urgent warnings, missing questions, and verified facts.',
     imageSrc: '/images/triage-response.jpg',
-    imageAlt: 'Emergency ambulance illuminated at night responding across an urban crosswalk',
+    imageAlt: 'Emergency ambulance on a city street at night',
     cursorLabel: 'Protect',
   },
 ];
@@ -71,41 +52,35 @@ export const WORKFLOW_STEPS: readonly WorkflowStepItem[] = [
 export const DOMAIN_CASE_STUDIES: readonly DomainCaseStudy[] = [
   {
     id: 'medical-safety',
-    indexLabel: 'CASE 01',
-    domain: 'Caregiver Medication & Symptom Triage',
-    title: 'Prevent silent polypharmacy harm before it escalates',
+    indexLabel: '01',
+    domain: 'Health & Medications',
+    title: 'Catch dangerous medicine mix-ups fast',
     summary:
-      'When an elderly parent mixes Warfarin, Ibuprofen, and Tylenol Extra Strength amid sudden dizziness, CivicBridge immediately elevates 911 escalation and cross-checks FDA boxed bleeding warnings.',
-    safeguards: ['911 Pre-Screen Locked', 'OpenFDA Boxed Warning', 'Autonomous Dosing Blocked'],
+      'If someone takes Warfarin plus Ibuprofen and feels dizzy, CivicBridge flags urgent 911 warning signs and checks official FDA alerts.',
     imageSrc: '/images/triage-medical.jpg',
-    imageAlt: 'Orange prescription medication bottles organized for caregiver polypharmacy review',
-    photoCredit: 'Photo by Haley Lawrence on Unsplash',
-    badgeText: 'CRITICAL · OpenFDA Verified',
+    imageAlt: 'Prescription medication bottles organized for safety review',
+    badgeText: 'Medical · OpenFDA Verified',
   },
   {
     id: 'weather-hazard',
-    indexLabel: 'CASE 02',
-    domain: 'Severe Storm & Downed Power Line Hazards',
-    title: 'Live weather telemetry meets physical safety rules',
+    indexLabel: '02',
+    domain: 'Storms & Floods',
+    title: 'Live weather and downed power line warnings',
     summary:
-      'Reports of rising underpass water near sparking utility wires trigger immediate NWS alert correlation, enforce the 35-foot downed-wire isolation perimeter, and block flood-crossing suggestions.',
-    safeguards: ['NWS Live Alert Sync', 'Open-Meteo Precipitation', '35ft Wire Safety Rule'],
+      'Reports of rising floodwater or sparking wires trigger real National Weather Service checks and strict 35-foot stay-back safety rules.',
     imageSrc: '/images/triage-weather.jpg',
-    imageAlt: 'Flooded city roadway with State Emergency Service rescue boat deployed near buildings',
-    photoCredit: 'Photo by Conservation Commons on Unsplash',
-    badgeText: 'HIGH · NWS & Open-Meteo',
+    imageAlt: 'Flooded city street with an emergency rescue boat',
+    badgeText: 'Weather · NWS & Open-Meteo',
   },
   {
     id: 'civic-lifeline',
-    indexLabel: 'CASE 03',
-    domain: '48-Hour Utility Shutoff & Home Oxygen Aid',
-    title: 'Protect medically vulnerable households from cold & shutoffs',
+    indexLabel: '03',
+    domain: 'Power & Home Aid',
+    title: 'Protect homes with shutoff notices or oxygen needs',
     summary:
-      'Combines an uploaded shutoff notice PDF with sub-freezing forecast verification and medical-equipment priority flags to guide 211 relief programs and emergency utility restoration calls.',
-    safeguards: ['PDF Magic-Byte Check', '211 Relief Escalation', 'Sanitized CSV Brief'],
+      'Upload a 48-hour shutoff letter PDF to pair cold-weather checks with urgent 211 relief and medical-priority utility steps.',
     imageSrc: '/images/triage-civic.jpg',
-    imageAlt: 'Electrical utility linemen working on elevated cherry pickers along distribution power lines',
-    photoCredit: 'Photo by American Public Power Association on Unsplash',
-    badgeText: 'URGENT · Civic Lifeline 211',
+    imageAlt: 'Utility lineworkers repairing overhead power lines',
+    badgeText: 'Civic · 211 Lifeline Aid',
   },
 ];

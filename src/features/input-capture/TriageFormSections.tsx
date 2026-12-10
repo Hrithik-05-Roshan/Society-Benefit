@@ -8,11 +8,11 @@ import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario } from './demo-scenarios';
 
 export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScenario) => void }) {
   return (
-    <fieldset className="space-y-2.5">
-      <legend className="font-mono text-xs font-semibold tracking-wider text-slate-300 uppercase">
-        Demonstration Scenarios (Synthetic Data)
+    <fieldset className="space-y-2">
+      <legend className="text-xs font-semibold tracking-wide text-slate-300 uppercase">
+        Quick Examples (Click to Try)
       </legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {SYNTHETIC_DEMO_SCENARIOS.map((scenario) => (
           <button
             key={scenario.id}
@@ -23,8 +23,8 @@ export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScen
             }}
             className="cb-cmd-subcard min-h-10 cursor-pointer px-3 py-2 text-left text-xs font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10"
           >
-            <span className="block text-xs font-semibold text-blue-300">{scenario.badge}</span>
-            <span className="text-white">{scenario.label}</span>
+            <span className="block text-[11px] font-semibold text-blue-300">{scenario.badge}</span>
+            <span className="mt-0.5 block leading-snug text-white">{scenario.label}</span>
           </button>
         ))}
       </div>
@@ -59,19 +59,15 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor="raw-narrative-input" className="text-sm font-semibold text-white">
-          Messy Notes, Notice Text, or Situation Description
+          What happened? (Messy notes, symptoms, or notice text)
         </label>
         <span className="tabular font-mono text-xs text-slate-300">
           {props.rawText.length}/{MAX_INPUT_TEXT_LENGTH}
         </span>
       </div>
-      <span className="field-caption">
-        Include symptoms, medications, hazards, or utility deadlines; CivicBridge runs deterministic safety checks
-        first.
-      </span>
       <textarea
         id="raw-narrative-input"
-        rows={5}
+        rows={4}
         maxLength={MAX_INPUT_TEXT_LENGTH}
         value={props.rawText}
         onChange={(e) => {

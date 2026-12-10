@@ -1,7 +1,7 @@
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   gap: 0.75rem;
   padding: 0.75rem;
   background-color: var(--bg-void);

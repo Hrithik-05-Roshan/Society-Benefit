@@ -36,13 +36,12 @@ export interface TriageInputFormProps {
 
 function IntakeHeader() {
   return (
-    <div className="space-y-1 border-b border-white/15 pb-4">
-      <h2 id="intake-heading" className="font-editorial text-2xl text-white">
-        1. Unstructured Input Capture
+    <div className="space-y-1 border-b border-white/15 pb-3.5">
+      <h2 id="intake-heading" className="font-editorial text-xl text-white">
+        1. Describe What Happened
       </h2>
       <p className="text-sm text-slate-300">
-        Paste messy care notes, utility/eviction letters, weather/hazard updates, dictate voice context, or attach
-        photos/PDFs.
+        Paste urgent notes, dictate by voice, or attach photos, PDFs, or audio clips.
       </p>
     </div>
   );

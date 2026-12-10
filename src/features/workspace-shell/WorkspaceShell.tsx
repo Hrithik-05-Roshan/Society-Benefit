@@ -88,19 +88,11 @@ function renderActiveView(params: {
 
 function WorkspaceMainHeader() {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/15 pb-4">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-slate-300">
-          CivicBridge Command · Societal Safety Bridge
-        </p>
-        <h1 className="font-editorial mt-1 text-4xl text-white">CivicBridge Triage Command</h1>
-        <p className="mt-0.5 text-sm text-slate-300">
-          Unstructured-to-verified health, hazard, and civic triage with deterministic policy gating.
-        </p>
-      </div>
-      <div className="muse-aurora-frame">
-        <span className="muse-aurora-inner font-mono text-xs">Strict Zod · Nonced CSP · OpenFDA · NWS</span>
-      </div>
+    <div className="mb-5 border-b border-white/15 pb-4">
+      <h1 className="font-editorial text-2xl text-white sm:text-3xl">CivicBridge Triage Command</h1>
+      <p className="mt-1 text-sm text-slate-300">
+        Describe what happened, dictate a voice note, or attach a file to get verified next steps.
+      </p>
     </div>
   );
 }
@@ -111,14 +103,6 @@ function WorkspaceMainArea(props: { readonly activeView: WorkspaceView }) {
     <main id="main-content" tabIndex={-1} className="main-panel" inert={ws.drawerOpen ? true : undefined}>
       <WorkspaceMainHeader />
       <div className="workspace-content-grid">
-        <div className="min-w-0">
-          {renderActiveView({
-            view: props.activeView,
-            controller: ws.controller,
-            searchQuery: ws.debouncedSearch,
-            runtimeConfig: ws.runtimeConfig,
-          })}
-        </div>
         <WorkspaceInspector
           state={ws.controller.state}
           runtimeConfig={ws.runtimeConfig}
@@ -128,6 +112,14 @@ function WorkspaceMainArea(props: { readonly activeView: WorkspaceView }) {
             ws.setSearchInput('');
           }}
         />
+        <div className="min-w-0">
+          {renderActiveView({
+            view: props.activeView,
+            controller: ws.controller,
+            searchQuery: ws.debouncedSearch,
+            runtimeConfig: ws.runtimeConfig,
+          })}
+        </div>
       </div>
     </main>
   );

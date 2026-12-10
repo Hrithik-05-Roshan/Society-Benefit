@@ -15,8 +15,8 @@ export function TriageWorkspace(props?: { readonly controller?: TriageController
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {ctrl.liveStatus}
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-5">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
+        <div className="xl:col-span-6">
           <TriageInputForm
             values={ctrl.formValues}
             isLoading={ctrl.state.status === 'loading'}
@@ -33,7 +33,7 @@ export function TriageWorkspace(props?: { readonly controller?: TriageController
             onReset={ctrl.reset}
           />
         </div>
-        <div className="lg:col-span-7">
+        <div className="xl:col-span-6">
           <TriageOutputPane
             state={ctrl.state}
             onRetry={() => {

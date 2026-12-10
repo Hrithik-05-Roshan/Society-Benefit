@@ -1,26 +1,26 @@
 'use client';
 
-import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import Image from 'next/image';
 import { ActionPlanView } from '@/features/action-plan';
 import type { WorkspaceState } from './triage-api-client';
 
 const IDLE_DOMAIN_PREVIEWS = [
   {
-    title: 'Polypharmacy & Symptoms',
-    tag: 'OpenFDA Check',
+    title: 'Medications & Symptoms',
+    tag: 'FDA Warnings',
     src: '/images/triage-medical.jpg',
     alt: 'Prescription pill bottles for medication interaction verification',
   },
   {
     title: 'Storm & Flood Hazards',
-    tag: 'NWS + Open-Meteo',
+    tag: 'Live Weather',
     src: '/images/triage-weather.jpg',
     alt: 'Flooded roadway with emergency rescue boat response',
   },
   {
-    title: 'Utility & Caregiver Aid',
-    tag: '211 Lifeline Gate',
+    title: 'Power & Home Aid',
+    tag: '211 Lifeline',
     src: '/images/triage-civic.jpg',
     alt: 'Utility crews restoring residential power distribution lines',
   },
@@ -35,7 +35,7 @@ function DomainPreviewStrip() {
             <Image src={item.src} alt={item.alt} width={480} height={300} className="h-full w-full object-cover" />
           </div>
           <div className="p-2.5">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-300">{item.tag}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">{item.tag}</p>
             <p className="text-xs font-bold text-white">{item.title}</p>
           </div>
         </div>
@@ -45,32 +45,15 @@ function DomainPreviewStrip() {
 }
 
 function IdleStateCard() {
-  const steps = [
-    '1. Input Capture & Signature Check',
-    '2. Unicode & Safety Normalization',
-    '3. Gemini Structured Extraction',
-    '4. OpenFDA, NWS & Rule Verification',
-    '5. Conservative Risk Classification',
-    '6. Policy-Filtered Safe Actions',
-  ];
   return (
     <section aria-labelledby="empty-state-heading" className="cb-cmd-card">
-      <p className="font-mono text-xs uppercase tracking-widest text-slate-300">Ready for Triage Verification</p>
-      <h2 id="empty-state-heading" className="font-editorial mt-1 text-3xl text-white">
-        Verified Action Output Will Appear Here
+      <h2 id="empty-state-heading" className="font-editorial text-xl text-white">
+        2. Verified Action Output Will Appear Here
       </h2>
-      <p className="mt-2 text-sm text-slate-300">
-        Submit messy real-world text, voice transcripts, or document/photo evidence on the left (or select a synthetic
-        scenario) to run the 6-stage pipeline:
+      <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+        Fill out the form on the left (or click any quick example) to get urgent safety warnings, FDA and weather fact
+        checks, and a clear checklist you can save.
       </p>
-      <ol className="mt-4 grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
-        {steps.map((step) => (
-          <li key={step} className="cb-cmd-subcard flex items-center gap-2 px-3 py-2.5 font-medium text-slate-100">
-            <ArrowRight className="h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
-            <span>{step}</span>
-          </li>
-        ))}
-      </ol>
       <DomainPreviewStrip />
     </section>
   );
@@ -114,9 +97,9 @@ export function TriageOutputPane(props: {
         aria-label="Processing triage request"
         className="rounded-xl border border-blue-400/50 bg-blue-950/75 p-6 text-white"
       >
-        <h2 className="font-editorial text-2xl text-white">Processing &amp; Verifying Evidence...</h2>
+        <h2 className="font-editorial text-xl text-white">Checking Safety Rules &amp; Public Alerts...</h2>
         <p className="mt-2 text-sm text-blue-200">
-          Extracting structured entities with Gemini and cross-checking safety rules and public data sources.
+          Reviewing your details against safety rules, FDA labels, and weather alerts.
         </p>
       </section>
     );

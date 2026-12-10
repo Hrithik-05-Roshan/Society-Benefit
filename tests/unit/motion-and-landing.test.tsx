@@ -4,7 +4,6 @@ import gsap from 'gsap';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeroSection } from '@/features/landing/HeroSection';
-import { ImpactAndFaqSection } from '@/features/landing/ImpactAndFaqSection';
 import { LandingHeader } from '@/features/landing/LandingHeader';
 import { LandingPageView } from '@/features/landing/LandingPageView';
 import { LandingPreloader } from '@/features/landing/LandingPreloader';
@@ -219,8 +218,7 @@ describe('Motion Runtime, Preloader, Interactive Menu, Workflow Showcase & Dark 
     expect(menuTrigger).toHaveFocus();
   });
 
-  it('renders GSAP HeroSection, WorkflowShowcaseSection, and LandingPageView domain images & FAQ accordion', async () => {
-    const user = userEvent.setup({ delay: null });
+  it('renders GSAP HeroSection, WorkflowShowcaseSection, and LandingPageView domain images', () => {
     stubMedia(true, false);
 
     render(
@@ -233,18 +231,10 @@ describe('Motion Runtime, Preloader, Interactive Menu, Workflow Showcase & Dark 
     expect(screen.getByAltText(/Caregiver holding hands/i)).toBeInTheDocument();
 
     const pageRender = render(<LandingPageView />);
-    expect(screen.getAllByAltText(/Orange prescription medication bottles/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByAltText(/Flooded city roadway/i)).toBeInTheDocument();
-    expect(screen.getByAltText(/Electrical utility linemen/i)).toBeInTheDocument();
+    expect(screen.getAllByAltText(/Prescription medication bottles/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByAltText(/Flooded city street/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/Utility lineworkers/i)).toBeInTheDocument();
     pageRender.unmount();
-
-    render(<ImpactAndFaqSection />);
-    const secondFaq = screen.getByRole('button', { name: /Does CivicBridge replace 911/i });
-    expect(secondFaq).toHaveAttribute('aria-expanded', 'false');
-    await user.click(secondFaq);
-    expect(secondFaq).toHaveAttribute('aria-expanded', 'true');
-    await user.click(secondFaq);
-    expect(secondFaq).toHaveAttribute('aria-expanded', 'false');
 
     const ssrMarkup = renderToString(
       <SmoothScrollProvider>

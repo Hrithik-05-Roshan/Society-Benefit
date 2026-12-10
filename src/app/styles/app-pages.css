@@ -1,5 +1,6 @@
 .editorial-card,
-.cb-cmd-card {
+.cb-cmd-card,
+.analytics-chart-card {
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-dark-strong);
   background-color: rgba(10, 14, 34, 0.84);

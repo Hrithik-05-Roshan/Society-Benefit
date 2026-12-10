@@ -11,45 +11,38 @@ export interface FeaturePillar {
 export const FEATURE_PILLARS: readonly [FeaturePillar, ...FeaturePillar[]] = [
   {
     id: 'intake',
-    label: 'Multi-Modal Messy Intake',
-    summary:
-      'Combine freeform text notes, Web Speech voice transcripts, and binary-verified images, PDFs, or audio clips.',
-    detail: 'Uploads verify PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, and WEBM magic headers before reaching AI extraction.',
-    source: 'src/shared/validation/file-signature.ts',
-    metricLabel: 'Max Attachments',
-    metricValue: '3 files · 4 MB each',
+    label: 'Notes, Voice & File Uploads',
+    summary: 'Type a quick note, use microphone dictation, or attach photos, PDFs, or audio.',
+    detail: 'Every uploaded file is checked for valid type and size (up to 3 files, 4 MB each) before analysis.',
+    source: 'Images · PDFs · Audio · Voice',
+    metricLabel: 'Upload Limit',
+    metricValue: '3 files · 4 MB max',
   },
   {
     id: 'prescreen',
-    label: 'Deterministic Red-Flag Guard',
-    summary:
-      'Acute life-safety symptoms, electrical hazards, floodwaters, and crisis phrases trigger immediate escalation rules.',
-    detail:
-      'Deterministic pattern policies run before and after model synthesis so emergency 911/988 guidance cannot be suppressed.',
-    source: 'src/domain/policies/emergency-prescreen.ts',
-    metricLabel: 'Safety Contacts',
+    label: 'Instant Red-Flag Alerts',
+    summary: 'Dangerous symptoms, downed power lines, and floodwater trigger immediate 911/988 alerts.',
+    detail: 'Hardcoded safety checks run first so urgent warnings are never hidden or delayed.',
+    source: 'Built-in Safety Checks',
+    metricLabel: 'Help Lines',
     metricValue: '911 · 988 · 211',
   },
   {
     id: 'grounding',
-    label: 'OpenFDA & NWS Grounding',
-    summary:
-      'Claims are cross-checked against public FDA drug labels, National Weather Service alerts, and hazard rules.',
-    detail:
-      'Each verified claim produces a freshness-stamped evidence ledger entry separating verified facts from unknowns.',
-    source: 'src/infrastructure/data-sources/',
-    metricLabel: 'Ledger Buckets',
-    metricValue: '4 Epistemic Tiers',
+    label: 'Official FDA & Weather Checks',
+    summary: 'Claims are checked live against OpenFDA drug labels and National Weather Service alerts.',
+    detail: 'Verified facts are separated clearly from guesses and missing details.',
+    source: 'OpenFDA · NWS · Open-Meteo',
+    metricLabel: 'Fact Separation',
+    metricValue: 'Verified vs Unknown',
   },
   {
     id: 'confirm',
-    label: 'Human-Confirmed Brief Export',
-    summary:
-      'High-stakes actions stay blocked or require manual checkbox review before exporting JSON or formula-safe CSV briefs.',
-    detail:
-      'CivicBridge never initiates autonomous calls or dosing directives; clinicians and caregivers remain in full control.',
-    source: 'src/domain/policies/brief-export.ts',
-    metricLabel: 'Export Formats',
-    metricValue: 'JSON & CSV (Sanitized)',
+    label: 'You Stay in Control',
+    summary: 'Review each step yourself before saving a summary brief as JSON or CSV.',
+    detail: 'CivicBridge never calls 911, utility companies, or suggests unsafe medical dosages on its own.',
+    source: 'Human Review Required',
+    metricLabel: 'Downloads',
+    metricValue: 'JSON & Safe CSV',
   },
 ];

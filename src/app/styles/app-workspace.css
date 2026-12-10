@@ -1,12 +1,3 @@
-.analytics-chart-card {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-dark-strong);
-  background-color: rgba(10, 14, 34, 0.84);
-  backdrop-filter: blur(16px);
-  color: var(--ink-on-dark);
-  padding: 1.35rem;
-}
-
 .analytics-svg {
   width: 100%;
   height: auto;

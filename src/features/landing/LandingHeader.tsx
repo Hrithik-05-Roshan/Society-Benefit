@@ -25,28 +25,9 @@ function BrandLink() {
       </span>
       <span>
         <span className="landing-brand-title">CivicBridge</span>
-        <span className="landing-brand-sub">Evidence-Verified Societal Triage</span>
+        <span className="landing-brand-sub">Safety &amp; Action Assistant</span>
       </span>
     </Link>
-  );
-}
-
-function HeaderNavPills() {
-  return (
-    <nav aria-label="Primary landing navigation" className="landing-pill-nav">
-      <Link href="/app" className="landing-pill-link">
-        Triage Command
-      </Link>
-      <Link href="/app/evidence" className="landing-pill-link">
-        Evidence Ledger
-      </Link>
-      <Link href="/app/rules" className="landing-pill-link">
-        Safety Rules
-      </Link>
-      <Link href="/app/methodology" className="landing-pill-link">
-        Methodology
-      </Link>
-    </nav>
   );
 }
 
@@ -75,10 +56,9 @@ export function LandingHeader() {
       <header className="landing-header" data-scrolled={scrolled ? 'true' : 'false'}>
         <div className="landing-header-inner">
           <BrandLink />
-          <HeaderNavPills />
           <div className="landing-header-actions">
             <div className="muse-aurora-frame">
-              <Link href="/app" className="muse-aurora-inner" data-cursor="Launch">
+              <Link href="/app" className="muse-aurora-inner" data-cursor="Start">
                 <span>Open Triage Command</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

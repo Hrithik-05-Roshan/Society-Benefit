@@ -168,10 +168,10 @@ export function FeatureSwitcher() {
     <section aria-labelledby="pillars-heading" className="landing-band">
       <div>
         <h2 id="pillars-heading" className="font-editorial text-3xl text-slate-950">
-          Four Deterministic Safeguards Around Every Triage Request
+          Built-In Safety Guarantees
         </h2>
         <p className="mt-1 text-sm text-slate-700">
-          Use arrow keys, Home, or End to inspect how unstructured inputs become auditable action checklists.
+          Every check follows strict safety rules so you get reliable, transparent guidance.
         </p>
       </div>
       <div className="feature-switcher-grid">
