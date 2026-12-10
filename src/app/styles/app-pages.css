@@ -3,6 +3,13 @@
   border: 1px solid var(--border-card);
   background-color: var(--bg-surface);
   padding: 1.25rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.25s ease;
+}
+
+.editorial-card:hover {
+  box-shadow: 0 14px 32px -22px rgba(13, 13, 13, 0.22);
 }
 
 .data-table-wrap {

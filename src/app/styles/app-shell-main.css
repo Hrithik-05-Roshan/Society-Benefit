@@ -33,6 +33,14 @@
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   padding: 0.9rem 1rem;
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink-primary);
 }
 
 .kpi-value {

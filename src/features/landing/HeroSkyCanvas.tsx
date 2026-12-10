@@ -15,11 +15,11 @@ uniform float u_time;
 uniform vec2 u_res;
 void main() {
   vec2 uv = gl_FragCoord.xy / max(u_res, vec2(1.0));
-  float ridge = 0.42 + 0.06 * sin(uv.x * 5.0 + u_time * 0.25) + 0.03 * cos(uv.x * 11.0 - u_time * 0.15);
-  float mist = smoothstep(ridge - 0.18, ridge + 0.22, uv.y);
-  vec3 low = vec3(0.84, 0.90, 0.98);
-  vec3 high = vec3(0.95, 0.96, 0.95);
-  gl_FragColor = vec4(mix(low, high, mist), 1.0);
+  float wave = 0.48 + 0.08 * sin(uv.x * 4.5 + u_time * 0.28) + 0.04 * cos(uv.x * 9.0 - u_time * 0.18);
+  float glow = smoothstep(wave - 0.24, wave + 0.26, uv.y) * (1.0 - smoothstep(wave + 0.05, wave + 0.48, uv.y));
+  vec3 night = vec3(0.008, 0.024, 0.095);
+  vec3 cobalt = vec3(0.18, 0.40, 0.85);
+  gl_FragColor = vec4(mix(night, cobalt, glow * 0.65), 1.0);
 }
 `;
 

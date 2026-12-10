@@ -4,24 +4,25 @@
   align-items: center;
   justify-content: center;
   padding: 2rem 1rem;
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
+  background: var(--gradient-midnight-hero);
+  color: var(--ink-on-dark);
 }
 
 .nf-card {
-  max-width: 34rem;
+  max-width: 36rem;
   width: 100%;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-card);
-  background-color: var(--bg-surface);
-  padding: 2rem;
+  border: 1px solid var(--border-dark-strong);
+  background-color: var(--bg-dark-card);
+  padding: 2.5rem;
   text-align: center;
-  box-shadow: 0 14px 30px -18px rgba(13, 13, 13, 0.25);
+  box-shadow: 0 28px 65px -24px rgba(0, 0, 0, 0.88);
 }
 
 .nf-code {
   font-family: var(--font-serif);
-  font-size: 4rem;
+  font-style: italic;
+  font-size: 5rem;
   line-height: 1;
-  color: var(--ink-primary);
+  color: var(--ink-on-dark);
 }
