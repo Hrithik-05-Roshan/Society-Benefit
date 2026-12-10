@@ -42,9 +42,9 @@ function stubResizeObserver() {
   );
 }
 
-function completeAllGsapTimelines() {
-  for (const child of gsap.globalTimeline.getChildren()) {
-    child.progress(1);
+function setGsapTimelinesProgress(progress: number) {
+  for (const child of gsap.globalTimeline.getChildren(false, false, true)) {
+    child.progress(progress);
   }
 }
 
@@ -151,7 +151,7 @@ describe('Motion Runtime, Preloader, Interactive Menu, Workflow Showcase & Dark 
     expect(document.documentElement.classList.contains('has-circle-cursor')).toBe(false);
   });
 
-  it('runs LandingPreloader 0%-to-100% animation and skips immediately under reduced motion', () => {
+  it('runs LandingPreloader 0%-to-100% animation and skips immediately under reduced motion', async () => {
     stubMedia(true, true);
     const skipped = render(<LandingPreloader />);
     expect(skipped.queryByTestId('landing-preloader')).not.toBeInTheDocument();
@@ -163,9 +163,27 @@ describe('Motion Runtime, Preloader, Interactive Menu, Workflow Showcase & Dark 
     expect(screen.getByText('CivicBridge')).toBeInTheDocument();
 
     act(() => {
-      completeAllGsapTimelines();
+      setGsapTimelinesProgress(0.25);
+    });
+    expect(screen.getByTestId('landing-preloader')).toBeInTheDocument();
+
+    act(() => {
+      setGsapTimelinesProgress(0.65);
+    });
+    expect(screen.getByText(/100%/)).toBeInTheDocument();
+
+    act(() => {
+      setGsapTimelinesProgress(1);
     });
     expect(screen.queryByTestId('landing-preloader')).not.toBeInTheDocument();
+
+    vi.useFakeTimers();
+    const fallbackMount = render(<LandingPreloader />);
+    expect(fallbackMount.getByTestId('landing-preloader')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2500);
+    });
+    expect(fallbackMount.queryByTestId('landing-preloader')).not.toBeInTheDocument();
   });
 
   it('handles LandingHeader scroll transition, MENU dialog overlay tabs, and Escape focus restore', async () => {

@@ -33,13 +33,13 @@ function CivicBridgeWordmark() {
   );
 }
 
-function usePreloaderTimeline(params: {
+function usePreloaderReveal(params: {
   readonly overlayRef: RefObject<HTMLDivElement | null>;
   readonly skip: boolean;
-  readonly onPercent: (next: number) => void;
-  readonly onComplete: () => void;
+  readonly setPercent: (next: number) => void;
+  readonly setDone: (next: boolean) => void;
 }): void {
-  const { overlayRef, skip, onPercent, onComplete } = params;
+  const { overlayRef, skip, setPercent, setDone } = params;
 
   useEffect(() => {
     const node = overlayRef.current;
@@ -48,28 +48,30 @@ function usePreloaderTimeline(params: {
     }
 
     const counter = { value: 0 };
-    const tl = gsap.timeline({ onComplete });
+    const tl = gsap.timeline({
+      onComplete: () => {
+        setDone(true);
+      },
+    });
+    const fallbackTimer = window.setTimeout(() => {
+      setPercent(100);
+      setDone(true);
+    }, 2400);
+
     tl.to(counter, {
       value: 100,
-      duration: 0.9,
+      duration: 0.85,
       ease: 'power2.out',
       onUpdate: () => {
-        onPercent(Math.round(counter.value));
+        setPercent(Math.round(counter.value));
       },
-    }).to(
-      node,
-      {
-        yPercent: -100,
-        duration: 0.68,
-        ease: 'power4.inOut',
-      },
-      '+=0.08',
-    );
+    }).to(node, { yPercent: -100, duration: 0.65, ease: 'power4.inOut' }, '+=0.08');
 
     return () => {
+      window.clearTimeout(fallbackTimer);
       tl.kill();
     };
-  }, [overlayRef, skip, onPercent, onComplete]);
+  }, [overlayRef, skip, setPercent, setDone]);
 }
 
 export function LandingPreloader() {
@@ -78,14 +80,7 @@ export function LandingPreloader() {
   const [percent, setPercent] = useState(0);
   const [done, setDone] = useState(false);
 
-  usePreloaderTimeline({
-    overlayRef,
-    skip,
-    onPercent: setPercent,
-    onComplete: () => {
-      setDone(true);
-    },
-  });
+  usePreloaderReveal({ overlayRef, skip, setPercent, setDone });
 
   if (skip || done) {
     return null;

@@ -54,21 +54,25 @@ function MenuCategoryPreview(props: { readonly item: MenuCategoryItem; readonly 
 
 function MenuDialogHeader(props: { readonly onCloseAndRestore: () => void }) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const { onCloseAndRestore } = props;
+  const closeRef = useRef(props.onCloseAndRestore);
+
+  useEffect(() => {
+    closeRef.current = props.onCloseAndRestore;
+  }, [props.onCloseAndRestore]);
 
   useEffect(() => {
     closeBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onCloseAndRestore();
+        closeRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onCloseAndRestore]);
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 border-b border-white/15 pb-4">
@@ -78,7 +82,7 @@ function MenuDialogHeader(props: { readonly onCloseAndRestore: () => void }) {
       <button
         ref={closeBtnRef}
         type="button"
-        onClick={onCloseAndRestore}
+        onClick={props.onCloseAndRestore}
         aria-label="Close navigation menu"
         className="muse-menu-trigger"
       >
