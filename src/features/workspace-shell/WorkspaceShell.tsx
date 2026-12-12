@@ -91,7 +91,7 @@ function WorkspaceMainHeader() {
     <div className="mb-4 border-b border-slate-200 pb-3.5">
       <h1 className="font-editorial text-2xl text-slate-950 sm:text-3xl">CivicBridge Triage Command</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Describe what happened, dictate a voice note, or attach a file to get verified next steps.
+        Apni situation likho, bolo ya photo daalo — Page 2 par saaf verified report milega.
       </p>
     </div>
   );

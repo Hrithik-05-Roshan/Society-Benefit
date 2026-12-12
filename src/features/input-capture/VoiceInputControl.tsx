@@ -57,7 +57,7 @@ function VoiceHeaderBar(props: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <label htmlFor="voice-transcript-input" className="text-sm font-semibold text-slate-900">
-        Voice Dictation / Spoken Transcript (Optional)
+        Voice Dictation / Spoken Transcript (Bol ke batao — Optional)
       </label>
       <button
         type="button"

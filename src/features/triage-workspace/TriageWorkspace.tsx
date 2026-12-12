@@ -1,50 +1,43 @@
 'use client';
 
-import { TriageInputForm } from '@/features/input-capture';
-import { TriageOutputPane } from './TriageOutputPane';
+import { useState } from 'react';
+import { InputSheetView, ReportSheetView, type TriageController } from './TriageSheetViews';
 import { useTriageController } from './use-triage-controller';
 
-export type TriageController = ReturnType<typeof useTriageController>;
+export type { TriageController };
 
 export function TriageWorkspace(props?: { readonly controller?: TriageController }) {
   const internalCtrl = useTriageController();
   const ctrl = props?.controller ?? internalCtrl;
+  const [editingInput, setEditingInput] = useState(false);
+
+  const showReportPage = ctrl.state.status !== 'idle' && !editingInput;
+  const resetAll = () => {
+    setEditingInput(false);
+    ctrl.reset();
+  };
+  const exitEditMode = () => {
+    setEditingInput(false);
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-5">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {ctrl.liveStatus}
       </div>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
-        <div className="xl:col-span-6">
-          <TriageInputForm
-            values={ctrl.formValues}
-            isLoading={ctrl.state.status === 'loading'}
-            clientError={ctrl.clientError}
-            onChange={ctrl.commitFormValues}
-            onAddAttachments={ctrl.addAttachments}
-            onRemoveAttachment={ctrl.removeAttachment}
-            onClientError={ctrl.setClientError}
-            onApplyScenario={ctrl.applyScenario}
-            onSubmit={() => {
-              void ctrl.runAnalysis();
-            }}
-            onCancel={ctrl.cancel}
-            onReset={ctrl.reset}
-          />
-        </div>
-        <div className="xl:col-span-6">
-          <TriageOutputPane
-            state={ctrl.state}
-            onRetry={() => {
-              void ctrl.retry();
-            }}
-            onClarify={(clarifications) => {
-              void ctrl.runAnalysis(clarifications);
-            }}
-          />
-        </div>
-      </div>
+
+      {showReportPage ? (
+        <ReportSheetView
+          ctrl={ctrl}
+          onBackToForm={() => {
+            setEditingInput(true);
+          }}
+          onClearAll={resetAll}
+          onExitEditMode={exitEditMode}
+        />
+      ) : (
+        <InputSheetView ctrl={ctrl} onExitEditMode={exitEditMode} onResetAll={resetAll} />
+      )}
     </div>
   );
 }

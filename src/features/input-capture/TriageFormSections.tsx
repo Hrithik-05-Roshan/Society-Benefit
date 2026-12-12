@@ -1,16 +1,41 @@
 'use client';
 
-import { AlertOctagon, Loader2, ShieldCheck, X } from 'lucide-react';
+import { AlertOctagon, Ban, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { detectImmediateRedFlags } from '@/domain/policies/emergency-prescreen';
 import { MAX_INPUT_TEXT_LENGTH, MAX_LOCATION_LENGTH } from '@/shared/validation/constants';
 import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario } from './demo-scenarios';
 
+export function InputEntryGuideBox() {
+  return (
+    <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs sm:grid-cols-2">
+      <div className="space-y-1">
+        <p className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
+          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          Kya Daalein (Enter This)
+        </p>
+        <p className="leading-relaxed text-slate-700">
+          Symptoms, dawaiyon ke naam (Warfarin, Ibuprofen), baarish/flood hazard, ya bijli shutoff notice.
+        </p>
+      </div>
+      <div className="space-y-1">
+        <p className="inline-flex items-center gap-1.5 font-bold text-red-800">
+          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+          Kya NA Daalein (Avoid This)
+        </p>
+        <p className="leading-relaxed text-slate-700">
+          Aadhaar, PAN, bank OTP ya password bilkul mat daalna — hume madad karni hai, shopping nahi!
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScenario) => void }) {
   return (
     <fieldset className="space-y-2">
       <legend className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
-        Quick Examples (Click to Try)
+        Sample Cases (Ek click mein try karo!)
       </legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {SYNTHETIC_DEMO_SCENARIOS.map((scenario) => (
@@ -58,7 +83,7 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor="raw-narrative-input" className="text-sm font-semibold text-slate-900">
-          What happened? (Messy notes, symptoms, or notice text)
+          Kya hua? (Messy notes, symptoms, ya notice text likho)
         </label>
         <span className="tabular font-mono text-xs text-slate-600">
           {props.rawText.length}/{MAX_INPUT_TEXT_LENGTH}
@@ -72,7 +97,7 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
         onChange={(e) => {
           props.onChangeText(e.target.value);
         }}
-        placeholder="Example: Elderly parent took Warfarin and Ibuprofen, feeling dizzy... OR 48-hour power shutoff notice... OR flooded road near..."
+        placeholder="Jaise: Mummy ne subah Warfarin aur Ibuprofen saath le li, ab chakkar aa rahe hain... OR 48-ghante ka bijli cut notice aaya hai..."
         className="cb-cmd-input"
       />
     </div>
@@ -86,7 +111,7 @@ export function LocationHintField(props: {
   return (
     <div className="space-y-1.5">
       <label htmlFor="location-hint-input" className="text-sm font-semibold text-slate-900">
-        City / State or Area Context (Optional)
+        City / State or Area Context (Kahan ho abhi? — Optional)
       </label>
       <input
         id="location-hint-input"
@@ -99,7 +124,7 @@ export function LocationHintField(props: {
         placeholder="e.g., Austin, TX"
         className="cb-cmd-input min-h-10"
       />
-      <span className="field-caption">Used only to query public NWS weather alerts and Open-Meteo forecasts.</span>
+      <span className="field-caption">Sirf public weather alerts aur storm warnings check karne ke liye.</span>
     </div>
   );
 }
@@ -109,12 +134,12 @@ function SubmitActionButton(props: { readonly isLoading: boolean; readonly disab
     <button
       type="submit"
       disabled={props.isLoading || props.disabled}
-      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-600"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-600"
     >
       {props.isLoading ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Verifying &amp; Assessing...
+          Checking Safety &amp; Alerts...
         </>
       ) : (
         <>

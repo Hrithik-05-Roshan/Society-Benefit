@@ -29,11 +29,11 @@ export function WorkflowShowcaseSection() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
             <h2 id="how-it-works-heading" className="font-editorial text-2xl text-slate-950 sm:text-3xl">
-              How CivicBridge works in 3 simple steps
+              Kaise kaam karta hai? Bas 3 simple steps!
             </h2>
           </div>
           <Link href="/app" className="btn-ghost">
-            Try It Now
+            Abhi Try Karo
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

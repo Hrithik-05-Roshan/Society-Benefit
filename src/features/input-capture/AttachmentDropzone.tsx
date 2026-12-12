@@ -97,7 +97,7 @@ function AttachmentPickerHeader(props: { readonly disabled: boolean; readonly on
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-sm font-semibold text-slate-900">
-        Photos, Documents, or Audio Clips (Optional, max {MAX_ATTACHMENT_COUNT})
+        Photo, PDF ya Audio daalo — dawai ka patta ya notice ki photo chalegi (Max {MAX_ATTACHMENT_COUNT})
       </span>
       <button type="button" onClick={props.onTrigger} disabled={props.disabled} className="cb-cmd-btn">
         <Paperclip className="h-4 w-4 text-blue-700" aria-hidden="true" />

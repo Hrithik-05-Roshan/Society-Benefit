@@ -21,7 +21,7 @@ function DomainCaseCard(props: { readonly item: DomainCaseStudy }) {
         </div>
         <div>
           <Link href="/app" className="btn-ghost">
-            Try This Example
+            Ye Example Check Karo
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
@@ -36,7 +36,7 @@ export function DomainCasesSection() {
       <div className="landing-band">
         <div className="max-w-xl">
           <h2 id="domain-cases-heading" className="font-editorial text-2xl text-slate-950 sm:text-3xl">
-            Real situations you can check right now
+            Real-life situations jo aap abhi test kar sakte ho
           </h2>
         </div>
         <div className="cb-cases-grid">

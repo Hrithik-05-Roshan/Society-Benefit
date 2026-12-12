@@ -4,6 +4,7 @@ import type { ClientAttachmentDraft } from './attachment-utils';
 import { AttachmentDropzone } from './AttachmentDropzone';
 import type { DemoScenario } from './demo-scenarios';
 import {
+  InputEntryGuideBox,
   LocalEmergencyNotice,
   LocationHintField,
   NarrativeTextField,
@@ -36,12 +37,16 @@ export interface TriageInputFormProps {
 
 function IntakeHeader() {
   return (
-    <div className="space-y-1 border-b border-slate-200 pb-3.5">
-      <h2 id="intake-heading" className="font-editorial text-xl text-slate-950">
-        1. Describe What Happened
-      </h2>
+    <div className="space-y-1 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="intake-heading" className="font-editorial text-xl text-slate-950 sm:text-2xl">
+          1. Batao Kya Scene Hai (Input Form)
+        </h2>
+        <span className="status-badge status-badge--info">Page 1 of 2</span>
+      </div>
       <p className="text-sm text-slate-600">
-        Paste urgent notes, dictate by voice, or attach photos, PDFs, or audio clips.
+        Bina tension apni simple bhasha mein likho, mic se bolo, ya photo/PDF attach karo — baaki checking hum par
+        chhodo!
       </p>
     </div>
   );
@@ -98,7 +103,7 @@ function TriageFormBody(props: TriageInputFormProps) {
         e.preventDefault();
         props.onSubmit();
       }}
-      className="space-y-4"
+      className="space-y-5"
     >
       <TriageFormFields
         values={props.values}
@@ -128,6 +133,7 @@ export function TriageInputForm(props: TriageInputFormProps) {
     <section aria-labelledby="intake-heading" className="cb-cmd-card">
       <IntakeHeader />
       <div className="mt-4 space-y-5">
+        <InputEntryGuideBox />
         <ScenarioSelector onSelect={props.onApplyScenario} />
         <LocalEmergencyNotice narrative={`${props.values.rawText} ${props.values.voiceTranscript}`} />
         <TriageFormBody {...props} />
