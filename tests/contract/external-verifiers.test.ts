@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CompositeExternalVerifier } from '@/infrastructure/data-sources/composite-external-verifier';
 import { verifyLocationWeather } from '@/infrastructure/data-sources/nws-weather-verifier';
+import { parseCoordinatePair } from '@/infrastructure/data-sources/weather-schemas';
 import { verifyMedicationWithOpenFda } from '@/infrastructure/data-sources/openfda-medication-verifier';
 
 function readUrlInput(input: string | URL | Request): string {
@@ -462,5 +463,48 @@ describe('external data source verifiers', () => {
     expect(degradedWeather.verificationStatus).toBe('VERIFIED');
     expect(degradedWeather.finding).toContain('Verified coordinates for Dallas.');
     expect(degradedWeather.finding).toContain('No active NWS alerts returned');
+
+    expect(parseCoordinatePair('30.2672, -97.7431')).toEqual({ latitude: 30.2672, longitude: -97.7431 });
+    expect(parseCoordinatePair(' -33.8688 , 151.2093 ')).toEqual({ latitude: -33.8688, longitude: 151.2093 });
+    expect(parseCoordinatePair('95.0, -97.7431')).toBeUndefined();
+    expect(parseCoordinatePair('30.2672, 181.0')).toBeUndefined();
+    expect(parseCoordinatePair('Austin, TX')).toBeUndefined();
+
+    const directCoordUrls: string[] = [];
+    const directCoordFetch = vi.fn((input: string | URL | Request) => {
+      const url = readUrlInput(input);
+      directCoordUrls.push(url);
+      if (url.includes('api.open-meteo.com/v1/forecast')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ current: { temperature_2m: 22.1, precipitation: 0, wind_speed_10m: 12 } }), {
+            status: 200,
+          }),
+        );
+      }
+      if (url.includes('api.weather.gov/alerts/active')) {
+        return Promise.resolve(new Response(JSON.stringify({ features: [] }), { status: 200 }));
+      }
+      throw new Error(`Unexpected geocoding call for direct GPS coords: ${url}`);
+    }) as unknown as typeof fetch;
+
+    const gpsResult = await verifyLocationWeather({
+      location: '30.2672, -97.7431',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: directCoordFetch,
+    });
+    expect(gpsResult.verificationStatus).toBe('VERIFIED');
+    expect(gpsResult.finding).toContain('Verified coordinates for GPS (30.2672, -97.7431).');
+    expect(directCoordUrls.some((url) => url.includes('geocoding-api.open-meteo.com'))).toBe(false);
+    expect(directCoordUrls.some((url) => url.includes('point=30.2672,-97.7431'))).toBe(true);
+
+    const outOfRangeGeoFallback = await verifyLocationWeather({
+      location: '95.0, -97.7431',
+      timeoutMs: 1000,
+      nowIso: '2026-11-28T00:00:00.000Z',
+      fetchFn: vi.fn().mockResolvedValue(new Response(JSON.stringify({ results: [] }), { status: 200 })),
+    });
+    expect(outOfRangeGeoFallback.verificationStatus).toBe('UNVERIFIED');
+    expect(outOfRangeGeoFallback.finding).toContain('No geographic match found');
   });
 });

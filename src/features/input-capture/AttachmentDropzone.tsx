@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, Paperclip, Trash2 } from 'lucide-react';
+import { Camera, FileText, Paperclip, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { useRef } from 'react';
 import { ATTACHMENT_ACCEPT_ATTRIBUTE, MAX_ATTACHMENT_COUNT, MAX_ATTACHMENT_MB } from '@/shared/validation/constants';
@@ -93,16 +93,31 @@ async function processSelectedFiles(params: {
   }
 }
 
-function AttachmentPickerHeader(props: { readonly disabled: boolean; readonly onTrigger: () => void }) {
+function AttachmentPickerHeader(props: {
+  readonly disabled: boolean;
+  readonly onTriggerFile: () => void;
+  readonly onTriggerCamera: () => void;
+}) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-sm font-semibold text-slate-900">
-        Photo, PDF ya Audio daalo — dawai ka patta ya notice ki photo chalegi (Max {MAX_ATTACHMENT_COUNT})
+    <div className="space-y-2">
+      <span className="block text-sm font-semibold text-slate-900">
+        Evidence Files &amp; Camera Photo (Max {MAX_ATTACHMENT_COUNT})
       </span>
-      <button type="button" onClick={props.onTrigger} disabled={props.disabled} className="cb-cmd-btn">
-        <Paperclip className="h-4 w-4 text-blue-700" aria-hidden="true" />
-        Attach Evidence File
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={props.onTriggerCamera}
+          disabled={props.disabled}
+          className="cb-cmd-btn border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100"
+        >
+          <Camera className="h-4 w-4 text-blue-700" aria-hidden="true" />
+          Take Photo
+        </button>
+        <button type="button" onClick={props.onTriggerFile} disabled={props.disabled} className="cb-cmd-btn">
+          <Paperclip className="h-4 w-4 text-blue-700" aria-hidden="true" />
+          Attach Evidence File
+        </button>
+      </div>
     </div>
   );
 }
@@ -111,10 +126,7 @@ function AttachmentList(props: {
   readonly attachments: readonly ClientAttachmentDraft[];
   readonly onRemove: (id: string) => void;
 }) {
-  if (props.attachments.length === 0) {
-    return null;
-  }
-  return (
+  return props.attachments.length === 0 ? null : (
     <ul className="space-y-2" aria-label="Attached evidence files">
       {props.attachments.map((att) => (
         <AttachmentListItem key={att.id} attachment={att} onRemove={props.onRemove} />
@@ -123,43 +135,66 @@ function AttachmentList(props: {
   );
 }
 
-export function AttachmentDropzone(props: {
+interface AttachmentDropzoneProps {
   readonly attachments: readonly ClientAttachmentDraft[];
   readonly onAddAttachments: (drafts: readonly ClientAttachmentDraft[], batchError: string | null) => void;
   readonly onRemoveAttachment: (id: string) => void;
   readonly onError: (message: string | null) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
+}
+
+function handleFileInputChange(input: HTMLInputElement, props: AttachmentDropzoneProps): void {
+  void processSelectedFiles({
+    files: input.files,
+    existingCount: props.attachments.length,
+    onAddBatch: props.onAddAttachments,
+    onError: props.onError,
+  }).then(() => {
+    input.value = '';
+  });
+}
+
+function AttachmentFormatHint() {
+  return (
+    <p className="text-xs text-slate-600">
+      Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to {MAX_ATTACHMENT_MB} MB each). Files are checked by
+      byte signature and are not persisted by default.
+    </p>
+  );
+}
+
+export function AttachmentDropzone(props: AttachmentDropzoneProps) {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const count = props.attachments.length;
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleFileInputChange(e.currentTarget, props);
+  };
   return (
     <div className="space-y-2">
       <AttachmentPickerHeader
-        disabled={props.attachments.length >= MAX_ATTACHMENT_COUNT}
-        onTrigger={() => inputRef.current?.click()}
+        disabled={count >= MAX_ATTACHMENT_COUNT}
+        onTriggerFile={() => fileRef.current?.click()}
+        onTriggerCamera={() => cameraRef.current?.click()}
       />
       <input
-        ref={inputRef}
+        ref={cameraRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        capture="environment"
+        aria-label="Take a photo with mobile camera"
+        onChange={onChange}
+        className="sr-only"
+      />
+      <input
+        ref={fileRef}
         type="file"
         multiple
         aria-label="Attach photo, PDF document, or audio clip"
         accept={ATTACHMENT_ACCEPT_ATTRIBUTE}
-        onChange={(e) => {
-          void processSelectedFiles({
-            files: e.target.files,
-            existingCount: props.attachments.length,
-            onAddBatch: props.onAddAttachments,
-            onError: props.onError,
-          }).then(() => {
-            if (inputRef.current) {
-              inputRef.current.value = '';
-            }
-          });
-        }}
+        onChange={onChange}
         className="sr-only"
       />
-      <p className="text-xs text-slate-600">
-        Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to {MAX_ATTACHMENT_MB} MB each). Files are checked by
-        byte signature and are not persisted by default.
-      </p>
+      <AttachmentFormatHint />
       <AttachmentList attachments={props.attachments} onRemove={props.onRemoveAttachment} />
     </div>
   );

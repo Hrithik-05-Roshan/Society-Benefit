@@ -4,6 +4,7 @@ import {
   GeocodingResponseSchema,
   NwsAlertsResponseSchema,
   OpenMeteoForecastResponseSchema,
+  parseCoordinatePair,
   type GeocodedPlace,
   type OpenMeteoForecastResponse,
 } from './weather-schemas';
@@ -100,16 +101,34 @@ async function fetchConditionsSummary(
   place: GeocodedPlace,
   signal: AbortSignal,
   fetcher: typeof fetch,
+  checkNwsAlerts: boolean,
 ): Promise<string> {
   const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${String(place.latitude)}&longitude=${String(place.longitude)}&current=temperature_2m,precipitation,wind_speed_10m`;
   const [forecastData, nwsAlerts] = await Promise.all([
     safeFetchForecast(weatherUrl, signal, fetcher),
-    place.country_code === 'US'
+    checkNwsAlerts
       ? fetchNwsAlerts(place.latitude, place.longitude, signal, fetcher).catch(() => [])
       : Promise.resolve([]),
   ]);
 
   return `${formatCurrentConditions(place.name, forecastData.current)}${formatNwsAlertsSummary(nwsAlerts)}`;
+}
+
+function buildVerifiedWeatherRecord(originalLocation: string, nowIso: string, finding: string): EvidenceRecord {
+  return {
+    claimId: `wx-${toWeatherSlug(originalLocation)}`,
+    claimValue: originalLocation,
+    sourceId: 'nws-open-meteo',
+    sourceName: 'NWS Alerts & Open-Meteo Weather',
+    sourceUrl: 'https://api.weather.gov/',
+    sourceType: 'LIVE_PUBLIC_API',
+    retrievedAt: nowIso,
+    verificationStatus: 'VERIFIED',
+    freshnessStatus: 'LIVE',
+    finding,
+    conflicts: [],
+    missingEvidence: [],
+  };
 }
 
 async function lookupWeatherRecord(
@@ -119,6 +138,12 @@ async function lookupWeatherRecord(
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<EvidenceRecord> {
+  const coords = parseCoordinatePair(originalLocation);
+  if (coords) {
+    const label = `GPS (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`;
+    const finding = await fetchConditionsSummary({ name: label, ...coords }, signal, fetcher, true);
+    return buildVerifiedWeatherRecord(originalLocation, nowIso, finding);
+  }
   const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanLocation)}&count=1&format=json`;
   const outcome = await fetchValidatedJson({
     url: geoUrl,
@@ -137,21 +162,8 @@ async function lookupWeatherRecord(
   if (!place) {
     return buildWeatherFallback(cleanLocation, nowIso, `No geographic match found for "${cleanLocation}".`);
   }
-  const finding = await fetchConditionsSummary(place, signal, fetcher);
-  return {
-    claimId: `wx-${toWeatherSlug(originalLocation)}`,
-    claimValue: originalLocation,
-    sourceId: 'nws-open-meteo',
-    sourceName: 'NWS Alerts & Open-Meteo Weather',
-    sourceUrl: 'https://api.weather.gov/',
-    sourceType: 'LIVE_PUBLIC_API',
-    retrievedAt: nowIso,
-    verificationStatus: 'VERIFIED',
-    freshnessStatus: 'LIVE',
-    finding,
-    conflicts: [],
-    missingEvidence: [],
-  };
+  const finding = await fetchConditionsSummary(place, signal, fetcher, place.country_code === 'US');
+  return buildVerifiedWeatherRecord(originalLocation, nowIso, finding);
 }
 
 export async function verifyLocationWeather(params: {

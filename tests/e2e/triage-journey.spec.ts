@@ -134,4 +134,17 @@ test.describe('CivicBridge End-to-End Editorial Landing & Triage Journey', () =>
     await expect(page.getByText('404')).toBeVisible();
     await expect(page.getByRole('link', { name: /Return Home/i })).toBeVisible();
   });
+
+  test('captures browser live GPS coordinates into the location input field when permitted', async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 30.2672, longitude: -97.7431 });
+    await page.goto('/app');
+
+    await page.getByRole('button', { name: /Use Live Location/i }).click();
+    await expect(page.getByLabel(/City \/ State or Live Coordinates/i)).toHaveValue('30.2672, -97.7431');
+    await expect(page.getByText(/Live coordinates captured \(30\.2672, -97\.7431\)/i)).toBeVisible();
+  });
 });

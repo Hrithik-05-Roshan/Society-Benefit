@@ -7,6 +7,7 @@ import { EvidenceLedger } from '@/features/action-plan/EvidenceLedger';
 import { AttachmentDropzone } from '@/features/input-capture/AttachmentDropzone';
 import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/constants';
 import { appendBoundedTranscript } from '@/features/input-capture/voice-transcript';
+import { LocationInputControl } from '@/features/input-capture/LocationInputControl';
 import { VoiceInputControl } from '@/features/input-capture/VoiceInputControl';
 
 interface MockSpeechResultEvent {
@@ -439,5 +440,131 @@ describe('AttachmentDropzone, VoiceInputControl, and EvidenceLedger controls', (
     expect(revokeSpy).toHaveBeenCalledWith('blob:b');
     expect(revokeSpy).toHaveBeenCalledWith('blob:d');
     revokeSpy.mockRestore();
+  });
+
+  it('captures live GPS coordinates, maps geolocation errors, and cancels stale requests on manual edits', async () => {
+    const ssrHtml = renderToString(<LocationInputControl locationHint="" onChangeLocation={vi.fn()} />);
+    expect(ssrHtml).toContain('GPS Unavailable (Type Area)');
+
+    const unsupported = render(<LocationInputControl locationHint="" onChangeLocation={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /GPS Unavailable \(Type Area\)/i })).toBeDisabled();
+    unsupported.unmount();
+
+    const pendingCallbacks: Array<{
+      onSuccess: PositionCallback;
+      onError?: PositionErrorCallback | null | undefined;
+      options?: PositionOptions | undefined;
+    }> = [];
+    const getCurrentPositionMock = vi.fn(
+      (onSuccess: PositionCallback, onError?: PositionErrorCallback | null, options?: PositionOptions) => {
+        pendingCallbacks.push({ onSuccess, onError, options });
+      },
+    );
+
+    const originalGeoDescriptor = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: getCurrentPositionMock },
+    });
+
+    try {
+      const user = userEvent.setup();
+      const onChangeLocation = vi.fn();
+      const { rerender, unmount } = render(
+        <LocationInputControl locationHint="" onChangeLocation={onChangeLocation} />,
+      );
+
+      const useBtn = screen.getByRole('button', { name: /Use Live Location/i });
+      expect(useBtn).toBeEnabled();
+      await user.click(useBtn);
+
+      expect(screen.getByRole('button', { name: /Detecting Location\.\.\./i })).toBeDisabled();
+      expect(pendingCallbacks).toHaveLength(1);
+      expect(pendingCallbacks[0]?.options).toEqual({
+        enableHighAccuracy: false,
+        timeout: 10_000,
+        maximumAge: 60_000,
+      });
+
+      act(() => {
+        pendingCallbacks[0]?.onSuccess({
+          coords: { latitude: 30.26724, longitude: -97.74312 } as GeolocationCoordinates,
+          timestamp: Date.now(),
+          toJSON: () => ({}),
+        });
+      });
+
+      expect(onChangeLocation).toHaveBeenCalledWith('30.2672, -97.7431');
+      expect(screen.getByText(/Live coordinates captured \(30\.2672, -97\.7431\)/i)).toBeInTheDocument();
+
+      // Error mappings: 1 (permission denied), 2 (position unavailable), 3 (timeout), fallback (99)
+      for (const [code, snippet] of [
+        [1, /Location permission denied/i],
+        [2, /Live GPS position is unavailable right now/i],
+        [3, /Live location request timed out/i],
+        [99, /Unable to retrieve live location/i],
+      ] as const) {
+        await user.click(screen.getByRole('button', { name: /Use Live Location/i }));
+        const latest = pendingCallbacks.at(-1);
+        act(() => {
+          latest?.onError?.({
+            code,
+            message: 'geo error',
+            PERMISSION_DENIED: 1,
+            POSITION_UNAVAILABLE: 2,
+            TIMEOUT: 3,
+          });
+        });
+        expect(screen.getByText(snippet)).toBeInTheDocument();
+      }
+
+      // Manual edit cancels in-flight success and error callbacks cleanly
+      await user.click(screen.getByRole('button', { name: /Use Live Location/i }));
+      const canceledForSuccess = pendingCallbacks.at(-1);
+      rerender(<LocationInputControl locationHint="" onChangeLocation={onChangeLocation} />);
+      fireEvent.change(screen.getByLabelText(/City \/ State/i), { target: { value: 'Austin, TX' } });
+      expect(onChangeLocation).toHaveBeenCalledWith('Austin, TX');
+      onChangeLocation.mockClear();
+
+      act(() => {
+        canceledForSuccess?.onSuccess({
+          coords: { latitude: 29.7604, longitude: -95.3698 } as GeolocationCoordinates,
+          timestamp: Date.now(),
+          toJSON: () => ({}),
+        });
+      });
+      expect(onChangeLocation).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: /Use Live Location/i }));
+      const canceledForError = pendingCallbacks.at(-1);
+      fireEvent.change(screen.getByLabelText(/City \/ State/i), { target: { value: 'Dallas, TX' } });
+      act(() => {
+        canceledForError?.onError?.({
+          code: 1,
+          message: 'denied late',
+          PERMISSION_DENIED: 1,
+          POSITION_UNAVAILABLE: 2,
+          TIMEOUT: 3,
+        });
+      });
+      expect(screen.queryByText(/Location permission denied/i)).not.toBeInTheDocument();
+
+      unmount();
+
+      // Dynamic disappearance between render and click falls back gracefully
+      render(<LocationInputControl locationHint="" onChangeLocation={onChangeLocation} />);
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: undefined,
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Use Live Location/i }));
+      expect(screen.getByText(/Browser geolocation is unavailable/i)).toBeInTheDocument();
+    } finally {
+      if (originalGeoDescriptor) {
+        Object.defineProperty(navigator, 'geolocation', originalGeoDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, 'geolocation');
+      }
+    }
   });
 });

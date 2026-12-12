@@ -3,7 +3,7 @@
 import { AlertOctagon, Ban, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { detectImmediateRedFlags } from '@/domain/policies/emergency-prescreen';
-import { MAX_INPUT_TEXT_LENGTH, MAX_LOCATION_LENGTH } from '@/shared/validation/constants';
+import { MAX_INPUT_TEXT_LENGTH } from '@/shared/validation/constants';
 import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario, type DemoScenarioTone } from './demo-scenarios';
 
 const SCENARIO_TONE_CLASSES: Record<DemoScenarioTone, string> = {
@@ -122,30 +122,7 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
   );
 }
 
-export function LocationHintField(props: {
-  readonly locationHint: string;
-  readonly onChangeLocation: (next: string) => void;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor="location-hint-input" className="text-sm font-semibold text-slate-900">
-        City / State or Area Context (Optional)
-      </label>
-      <input
-        id="location-hint-input"
-        type="text"
-        maxLength={MAX_LOCATION_LENGTH}
-        value={props.locationHint}
-        onChange={(e) => {
-          props.onChangeLocation(e.target.value);
-        }}
-        placeholder="e.g., Austin, TX"
-        className="cb-cmd-input min-h-10"
-      />
-      <span className="field-caption">Sirf public weather alerts aur storm warnings check karne ke liye.</span>
-    </div>
-  );
-}
+export { LocationInputControl as LocationHintField } from './LocationInputControl';
 
 function SubmitActionButton(props: { readonly isLoading: boolean; readonly disabled: boolean }) {
   return (

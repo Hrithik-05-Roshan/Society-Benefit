@@ -53,6 +53,30 @@
   background-color: var(--accent-teal-soft);
 }
 
+.kpi-card--actions {
+  border-top: 4px solid var(--accent-indigo);
+  background: linear-gradient(180deg, var(--accent-indigo-soft) 0%, var(--bg-surface) 42%);
+}
+
+.kpi-card--verified {
+  border-top: 4px solid var(--accent-teal);
+  background: linear-gradient(180deg, var(--accent-teal-soft) 0%, var(--bg-surface) 42%);
+}
+
+.kpi-card--flagged {
+  border-top: 4px solid var(--accent-amber);
+  background: linear-gradient(180deg, var(--accent-amber-soft) 0%, var(--bg-surface) 42%);
+}
+
+.kpi-card--missing {
+  border-top: 4px solid var(--accent-rose);
+  background: linear-gradient(180deg, var(--accent-rose-soft) 0%, var(--bg-surface) 42%);
+}
+
+.report-sheet .cb-cmd-card {
+  border-top: 3px solid var(--accent-primary);
+}
+
 .cb-cmd-input {
   width: 100%;
   border-radius: var(--radius-sm);

@@ -141,7 +141,27 @@
 @media print {
   .workspace-sidebar,
   .mobilebar,
-  .landing-header {
-    display: none;
+  .landing-header,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background-color: #ffffff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .app-shell {
+    display: block !important;
+  }
+
+  .cb-cmd-card,
+  .editorial-card,
+  .kpi-card,
+  .analytics-chart-card {
+    break-inside: avoid;
+    box-shadow: none !important;
   }
 }

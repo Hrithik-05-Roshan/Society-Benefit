@@ -33,3 +33,21 @@ export const OpenMeteoForecastResponseSchema = z.object({
 
 export type GeocodedPlace = z.infer<typeof GeocodedPlaceSchema>;
 export type OpenMeteoForecastResponse = z.infer<typeof OpenMeteoForecastResponseSchema>;
+
+const COORDINATE_PAIR_REGEX = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/;
+
+/** Parse `"lat, lon"` GPS coordinate pairs into validated WGS84 coordinates. */
+export function parseCoordinatePair(
+  location: string,
+): { readonly latitude: number; readonly longitude: number } | undefined {
+  const match = COORDINATE_PAIR_REGEX.exec(location);
+  if (!match) {
+    return undefined;
+  }
+  const latitude = Number(match[1]);
+  const longitude = Number(match[2]);
+  if (!(latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180)) {
+    return undefined;
+  }
+  return { latitude, longitude };
+}
