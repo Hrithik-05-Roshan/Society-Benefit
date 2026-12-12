@@ -17,7 +17,7 @@ function ReportNavigationBar(props: {
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
       <button type="button" onClick={props.onBackToForm} className="btn-ghost">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Edit Input / Wapas Jao
+        Edit Input
       </button>
       <div className="flex items-center gap-2">
         <span className="status-badge status-badge--info">Page 2 · Evaluated Report</span>
@@ -71,7 +71,7 @@ export function InputSheetView(props: {
   readonly onResetAll: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="w-full space-y-4">
       <TriageInputForm
         values={props.ctrl.formValues}
         isLoading={props.ctrl.state.status === 'loading'}

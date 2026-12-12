@@ -63,7 +63,7 @@ export function TriageOutputPane(props: {
         aria-label="Processing triage request"
         className="cb-cmd-card border-blue-200 bg-blue-50 p-6 text-blue-950"
       >
-        <h2 className="font-editorial text-xl">Thoda ruko — Rules &amp; Public Alerts Check Ho Rahe Hain...</h2>
+        <h2 className="font-editorial text-xl">Verifying Safety Rules &amp; Public Alerts...</h2>
         <p className="mt-2 text-sm text-blue-900">
           Aapki details safety rules, FDA drug labels, aur live weather alerts ke saath match ki ja rahi hain.
         </p>

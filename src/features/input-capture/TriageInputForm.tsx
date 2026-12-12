@@ -40,13 +40,13 @@ function IntakeHeader() {
     <div className="space-y-1 border-b border-slate-200 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="intake-heading" className="font-editorial text-xl text-slate-950 sm:text-2xl">
-          1. Batao Kya Scene Hai (Input Form)
+          1. Situation Intake (Input Form)
         </h2>
         <span className="status-badge status-badge--info">Page 1 of 2</span>
       </div>
       <p className="text-sm text-slate-600">
-        Bina tension apni simple bhasha mein likho, mic se bolo, ya photo/PDF attach karo — baaki checking hum par
-        chhodo!
+        Apni situation simple shabdon mein likhein, voice se bolein, ya photo/PDF attach karein — system safety rules
+        aur public alerts verify karega.
       </p>
     </div>
   );
@@ -80,18 +80,20 @@ function TriageFormFields(
           updateField('voiceTranscript', v);
         }}
       />
-      <LocationHintField
-        locationHint={props.values.locationHint}
-        onChangeLocation={(v) => {
-          updateField('locationHint', v);
-        }}
-      />
-      <AttachmentDropzone
-        attachments={props.values.attachments}
-        onAddAttachments={props.onAddAttachments}
-        onRemoveAttachment={props.onRemoveAttachment}
-        onError={props.onClientError}
-      />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <LocationHintField
+          locationHint={props.values.locationHint}
+          onChangeLocation={(v) => {
+            updateField('locationHint', v);
+          }}
+        />
+        <AttachmentDropzone
+          attachments={props.values.attachments}
+          onAddAttachments={props.onAddAttachments}
+          onRemoveAttachment={props.onRemoveAttachment}
+          onError={props.onClientError}
+        />
+      </div>
     </>
   );
 }

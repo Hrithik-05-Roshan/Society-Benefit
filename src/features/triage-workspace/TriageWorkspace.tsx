@@ -21,7 +21,7 @@ export function TriageWorkspace(props?: { readonly controller?: TriageController
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5">
+    <div className="w-full space-y-5">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {ctrl.liveStatus}
       </div>

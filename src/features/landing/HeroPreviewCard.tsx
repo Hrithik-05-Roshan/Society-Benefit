@@ -30,16 +30,16 @@ export function HeroPreviewCard() {
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-900">
           <div className="flex items-center gap-1.5 font-bold text-red-950">
             <ShieldAlert className="h-3.5 w-3.5 text-red-700" aria-hidden="true" />
-            No Tukka Policy
+            Strict Safety Gate
           </div>
-          <p className="mt-1 text-red-800">Hum dose guess nahi karte, na risky advice dete hain.</p>
+          <p className="mt-1 text-red-800">Dose guess nahi karte — risky cases seedha escalate hote hain.</p>
         </div>
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
           <div className="flex items-center gap-1.5 font-bold text-amber-950">
             <FileWarning className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-            No Fekna Zone
+            Verified Evidence
           </div>
-          <p className="mt-1 text-amber-800">Jo info missing hogi, seedha saaf bata denge.</p>
+          <p className="mt-1 text-amber-800">Jo details missing hongi, report mein clearly highlight hongi.</p>
         </div>
       </div>
     </aside>

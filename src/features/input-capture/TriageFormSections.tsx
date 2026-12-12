@@ -12,19 +12,19 @@ export function InputEntryGuideBox() {
       <div className="space-y-1">
         <p className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Kya Daalein (Enter This)
+          Kya Enter Karein (Include)
         </p>
         <p className="leading-relaxed text-slate-700">
-          Symptoms, dawaiyon ke naam (Warfarin, Ibuprofen), baarish/flood hazard, ya bijli shutoff notice.
+          Symptoms, dawaiyon ke naam (Warfarin, Ibuprofen), weather/flood hazard, ya utility shutoff notice.
         </p>
       </div>
       <div className="space-y-1">
         <p className="inline-flex items-center gap-1.5 font-bold text-red-800">
           <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-          Kya NA Daalein (Avoid This)
+          Kya Avoid Karein (Do Not Enter)
         </p>
         <p className="leading-relaxed text-slate-700">
-          Aadhaar, PAN, bank OTP ya password bilkul mat daalna — hume madad karni hai, shopping nahi!
+          Aadhaar, PAN, bank OTP, ya personal passwords share na karein — sirf triage aur safety details dein.
         </p>
       </div>
     </div>
@@ -35,7 +35,7 @@ export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScen
   return (
     <fieldset className="space-y-2">
       <legend className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
-        Sample Cases (Ek click mein try karo!)
+        Sample Scenarios (Quick Test)
       </legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {SYNTHETIC_DEMO_SCENARIOS.map((scenario) => (
@@ -83,7 +83,7 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor="raw-narrative-input" className="text-sm font-semibold text-slate-900">
-          Kya hua? (Messy notes, symptoms, ya notice text likho)
+          Situation Description (Messy notes, symptoms, ya notice text)
         </label>
         <span className="tabular font-mono text-xs text-slate-600">
           {props.rawText.length}/{MAX_INPUT_TEXT_LENGTH}
@@ -97,7 +97,7 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
         onChange={(e) => {
           props.onChangeText(e.target.value);
         }}
-        placeholder="Jaise: Mummy ne subah Warfarin aur Ibuprofen saath le li, ab chakkar aa rahe hain... OR 48-ghante ka bijli cut notice aaya hai..."
+        placeholder="e.g., Patient took Warfarin and Ibuprofen this morning and feels dizzy... OR 48-hour utility shutoff notice received..."
         className="cb-cmd-input"
       />
     </div>
@@ -111,7 +111,7 @@ export function LocationHintField(props: {
   return (
     <div className="space-y-1.5">
       <label htmlFor="location-hint-input" className="text-sm font-semibold text-slate-900">
-        City / State or Area Context (Kahan ho abhi? — Optional)
+        City / State or Area Context (Optional)
       </label>
       <input
         id="location-hint-input"

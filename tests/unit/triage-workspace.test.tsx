@@ -318,7 +318,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
     render(<TriageWorkspace />);
     await user.click(screen.getByRole('button', { name: /Flooded Road & Downed Power Line/i }));
     await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
-    await user.click(screen.getByRole('button', { name: /Edit Input \/ Wapas Jao/i }));
+    await user.click(screen.getByRole('button', { name: /Edit Input/i }));
     await user.click(screen.getByRole('button', { name: /Caregiver Medication & Symptom Note/i }));
     await user.click(screen.getByRole('button', { name: /Analyze & Verify Actions/i }));
     const abortErr = new Error('aborted');
