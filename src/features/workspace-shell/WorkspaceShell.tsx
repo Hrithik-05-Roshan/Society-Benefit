@@ -36,10 +36,10 @@ function EvidenceDirectoryView(props: { readonly searchQuery: string }) {
       <section aria-labelledby="evidence-directory-heading" className="editorial-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="evidence-directory-heading" className="font-editorial text-3xl text-white">
+            <h2 id="evidence-directory-heading" className="font-editorial text-2xl text-slate-950">
               Independent Verification Evidence Ledger
             </h2>
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-slate-700">
               Sort OpenFDA, NWS, Open-Meteo, and deterministic rule checks or export a formula-safe CSV ledger.
             </p>
           </div>
@@ -88,9 +88,9 @@ function renderActiveView(params: {
 
 function WorkspaceMainHeader() {
   return (
-    <div className="mb-5 border-b border-white/15 pb-4">
-      <h1 className="font-editorial text-2xl text-white sm:text-3xl">CivicBridge Triage Command</h1>
-      <p className="mt-1 text-sm text-slate-300">
+    <div className="mb-4 border-b border-slate-200 pb-3.5">
+      <h1 className="font-editorial text-2xl text-slate-950 sm:text-3xl">CivicBridge Triage Command</h1>
+      <p className="mt-1 text-sm text-slate-600">
         Describe what happened, dictate a voice note, or attach a file to get verified next steps.
       </p>
     </div>

@@ -23,15 +23,15 @@ const AUTH_BADGE: Readonly<Record<ActionItem['authorization'], { readonly label:
 
 function ActionIcon(props: { readonly authorization: ActionItem['authorization'] }) {
   if (props.authorization === 'IMMEDIATE_ESCALATION') {
-    return <ShieldAlert className="h-4 w-4 text-red-300" aria-hidden="true" />;
+    return <ShieldAlert className="h-4 w-4 text-red-700" aria-hidden="true" />;
   }
   if (props.authorization === 'BLOCKED_UNSAFE') {
-    return <Ban className="h-4 w-4 text-slate-300" aria-hidden="true" />;
+    return <Ban className="h-4 w-4 text-slate-700" aria-hidden="true" />;
   }
   if (props.authorization === 'REQUIRES_CONFIRMATION') {
-    return <CheckSquare className="h-4 w-4 text-amber-300" aria-hidden="true" />;
+    return <CheckSquare className="h-4 w-4 text-amber-700" aria-hidden="true" />;
   }
-  return <Info className="h-4 w-4 text-blue-300" aria-hidden="true" />;
+  return <Info className="h-4 w-4 text-blue-700" aria-hidden="true" />;
 }
 
 function ActionConfirmCheckbox(props: {
@@ -40,14 +40,14 @@ function ActionConfirmCheckbox(props: {
   readonly onToggle: (id: string) => void;
 }) {
   return (
-    <label className="mt-2.5 inline-flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-slate-100">
+    <label className="mt-2.5 inline-flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-slate-900">
       <input
         type="checkbox"
         checked={props.checked}
         onChange={() => {
           props.onToggle(props.actionId);
         }}
-        className="h-4 w-4 rounded border-white/40 bg-slate-900 text-blue-400"
+        className="h-4 w-4 rounded border-slate-400 text-blue-700"
       />
       <span>I have reviewed evidence and confirm this step</span>
     </label>
@@ -63,9 +63,11 @@ function ActionStepItem(props: {
   const badge = AUTH_BADGE[action.authorization];
   const isBlocked = action.authorization === 'BLOCKED_UNSAFE';
   return (
-    <li className={`cb-cmd-subcard p-3.5 text-sm ${isBlocked ? 'opacity-85' : ''}`}>
+    <li
+      className={`rounded-lg border p-3.5 text-sm ${isBlocked ? 'border-slate-300 bg-slate-100' : 'border-slate-200 bg-slate-50'}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-bold text-white">
+        <div className="flex items-center gap-2 font-bold text-slate-950">
           <ActionIcon authorization={action.authorization} />
           <span>
             Step {action.priority}: {action.title}
@@ -73,9 +75,9 @@ function ActionStepItem(props: {
         </div>
         <span className={`rounded border px-2 py-0.5 text-xs font-bold ${badge.classes}`}>{badge.label}</span>
       </div>
-      <p className="mt-1.5 text-slate-200">{action.guidance}</p>
+      <p className="mt-1.5 text-slate-800">{action.guidance}</p>
       {action.blockedReason && (
-        <p className="mt-2 rounded bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-slate-200">
+        <p className="mt-2 rounded bg-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-900">
           Safety Policy Block: {action.blockedReason}
         </p>
       )}

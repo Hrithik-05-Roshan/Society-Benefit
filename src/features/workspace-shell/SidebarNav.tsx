@@ -22,12 +22,12 @@ function NavIcon(props: { readonly view: WorkspaceView }) {
 function MobileDrawerHeader(props: { readonly onCloseDrawer: () => void }) {
   return (
     <div className="flex items-center justify-between gap-2 lg:hidden">
-      <span className="font-mono text-xs font-bold uppercase tracking-widest text-slate-300">Menu</span>
+      <span className="text-xs font-bold uppercase tracking-wide text-slate-700">Menu</span>
       <button
         type="button"
         onClick={props.onCloseDrawer}
         aria-label="Close navigation drawer"
-        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20"
+        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-900"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -95,7 +95,7 @@ function SidebarNavLinks(props: { readonly activeView: WorkspaceView; readonly o
           <span>{item.label}</span>
         </Link>
       ))}
-      <Link href="/" className="sidebar-nav-link mt-3 border-t border-white/15 pt-3">
+      <Link href="/" className="sidebar-nav-link mt-3 border-t border-slate-200 pt-3">
         <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Overview Landing</span>
       </Link>
@@ -124,9 +124,9 @@ export function SidebarNav(props: {
       <SidebarSearchField searchInput={props.searchInput} onSearchChange={props.onSearchChange} />
       <SidebarNavLinks activeView={props.activeView} onCloseDrawer={props.onCloseDrawer} />
 
-      <div className="rounded-xl border border-red-400/50 bg-red-950/75 p-3.5 text-xs text-red-100">
-        <p className="font-bold text-white">Immediate Escalation</p>
-        <p className="tabular mt-0.5 font-semibold text-red-200">Emergency: 911 · Crisis: 988 · Aid: 211</p>
+      <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-950">
+        <p className="font-bold">Immediate Escalation</p>
+        <p className="tabular mt-0.5 font-semibold text-red-900">Emergency: 911 · Crisis: 988 · Aid: 211</p>
       </div>
     </aside>
   );

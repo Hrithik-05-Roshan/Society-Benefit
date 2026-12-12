@@ -7,7 +7,6 @@ import { ActionPlanView, EvidenceDataTable } from '@/features/action-plan';
 import { convertFileToDraft, mergeAttachmentDrafts } from '@/features/input-capture/attachment-utils';
 import { VoiceInputControl } from '@/features/input-capture/VoiceInputControl';
 import { FeatureSwitcher } from '@/features/landing/FeatureSwitcher';
-import { HeroSkyCanvas } from '@/features/landing/HeroSkyCanvas';
 import { LandingPageView } from '@/features/landing';
 import { TriageWorkspace, useTriageController } from '@/features/triage-workspace';
 import { parseTriageHttpResponse } from '@/features/triage-workspace/triage-api-client';
@@ -104,70 +103,6 @@ describe('Targeted behavioral edge coverage for Landing, ActionPlan, and Workspa
       vi.advanceTimersByTime(6000);
     });
     expect(tabs[3]).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('covers HeroSkyCanvas IntersectionObserver toggle, resize, animation tick, and null program fallback', () => {
-    vi.useFakeTimers();
-    let ioCallback: ((entries: Array<{ isIntersecting: boolean }>) => void) | undefined;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      vi.fn(function MockIntersectionObserver(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        ioCallback = cb;
-        return { observe: vi.fn(), disconnect: vi.fn() };
-      }),
-    );
-
-    const gl = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createShader: vi.fn(() => ({})),
-      shaderSource: vi.fn(),
-      compileShader: vi.fn(),
-      getShaderParameter: vi.fn(() => true),
-      deleteShader: vi.fn(),
-      createProgram: vi.fn(() => ({})),
-      attachShader: vi.fn(),
-      linkProgram: vi.fn(),
-      getProgramParameter: vi.fn(() => true),
-      deleteProgram: vi.fn(),
-      createBuffer: vi.fn(() => ({})),
-      bindBuffer: vi.fn(),
-      bufferData: vi.fn(),
-      useProgram: vi.fn(),
-      getAttribLocation: vi.fn(() => 0),
-      enableVertexAttribArray: vi.fn(),
-      vertexAttribPointer: vi.fn(),
-      getUniformLocation: vi.fn(() => ({})),
-      viewport: vi.fn(),
-      uniform1f: vi.fn(),
-      uniform2f: vi.fn(),
-      drawArrays: vi.fn(),
-      deleteBuffer: vi.fn(),
-      getExtension: vi.fn(() => ({ loseContext: vi.fn() })),
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as unknown as RenderingContext);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-
-    const { unmount } = render(<HeroSkyCanvas />);
-    act(() => {
-      ioCallback?.([{ isIntersecting: false }]);
-      vi.advanceTimersByTime(32);
-      ioCallback?.([{ isIntersecting: true }]);
-      vi.advanceTimersByTime(32);
-    });
-    unmount();
-
-    const badLinkGl = { ...gl, getProgramParameter: vi.fn(() => false) };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(badLinkGl as unknown as RenderingContext);
-    const badProgram = render(<HeroSkyCanvas />);
-    expect(badLinkGl.deleteProgram).toHaveBeenCalled();
-    badProgram.unmount();
   });
 
   it('covers ActionConfirmDialog CSV export button and EvidenceDataTable UNVERIFIED filter', async () => {
@@ -315,7 +250,7 @@ describe('Targeted behavioral edge coverage for Landing, ActionPlan, and Workspa
     expect(clickSpy).toHaveBeenCalled();
   });
 
-  it('covers HeroSkyCanvas shader fail/steady frame, FeatureSwitcher non-arrow, duplicate attachments, and drawer edge paths', async () => {
+  it('covers FeatureSwitcher non-arrow, duplicate attachments, and drawer edge paths', async () => {
     const user = userEvent.setup({ delay: null });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
@@ -352,53 +287,6 @@ describe('Targeted behavioral edge coverage for Landing, ActionPlan, and Workspa
     expect(dupResult.next).toHaveLength(1);
     await expect(convertFileToDraft(new File(['data'], 'mystery.bin', { type: '' }))).rejects.toThrow(/mystery\.bin/);
 
-    const steadyGl = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createShader: vi.fn(() => ({})),
-      shaderSource: vi.fn(),
-      compileShader: vi.fn(),
-      getShaderParameter: vi.fn(() => true),
-      deleteShader: vi.fn(),
-      createProgram: vi.fn(() => ({})),
-      attachShader: vi.fn(),
-      linkProgram: vi.fn(),
-      getProgramParameter: vi.fn(() => true),
-      deleteProgram: vi.fn(),
-      createBuffer: vi.fn(() => ({})),
-      bindBuffer: vi.fn(),
-      bufferData: vi.fn(),
-      useProgram: vi.fn(),
-      getAttribLocation: vi.fn(() => 0),
-      enableVertexAttribArray: vi.fn(),
-      vertexAttribPointer: vi.fn(),
-      getUniformLocation: vi.fn(() => ({})),
-      viewport: vi.fn(),
-      uniform1f: vi.fn(),
-      uniform2f: vi.fn(),
-      drawArrays: vi.fn(),
-      deleteBuffer: vi.fn(),
-      getExtension: vi.fn(() => ({ loseContext: vi.fn() })),
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(steadyGl as unknown as RenderingContext);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    const canvasRender = render(<HeroSkyCanvas />);
-    act(() => {
-      vi.advanceTimersByTime(50);
-    });
-    canvasRender.unmount();
-
-    const nullShaderGl = { ...steadyGl, createShader: vi.fn(() => null) };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(nullShaderGl as unknown as RenderingContext);
-    const failedShader = render(<HeroSkyCanvas />);
-    failedShader.unmount();
-
     const tabRender = render(<FeatureSwitcher />);
     const firstTab = screen.getAllByRole('tab')[0] as HTMLElement;
     fireEvent.keyDown(firstTab, { key: 'a' });
@@ -431,48 +319,8 @@ describe('Targeted behavioral edge coverage for Landing, ActionPlan, and Workspa
     expect(screen.getByRole('region', { name: /Workspace quick settings/i })).toBeInTheDocument();
   });
 
-  it('covers reduced-motion valid GL disposal, empty sidebar Tab guard, and 3-cycle EvidenceDataTable sort', async () => {
+  it('covers empty sidebar Tab guard and 3-cycle EvidenceDataTable sort', async () => {
     const user = userEvent.setup({ delay: null });
-    const gl = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createShader: vi.fn(() => ({})),
-      shaderSource: vi.fn(),
-      compileShader: vi.fn(),
-      getShaderParameter: vi.fn(() => true),
-      deleteShader: vi.fn(),
-      createProgram: vi.fn(() => ({})),
-      attachShader: vi.fn(),
-      linkProgram: vi.fn(),
-      getProgramParameter: vi.fn(() => true),
-      deleteProgram: vi.fn(),
-      createBuffer: vi.fn(() => ({})),
-      bindBuffer: vi.fn(),
-      bufferData: vi.fn(),
-      useProgram: vi.fn(),
-      getAttribLocation: vi.fn(() => 0),
-      enableVertexAttribArray: vi.fn(),
-      vertexAttribPointer: vi.fn(),
-      getUniformLocation: vi.fn(() => ({})),
-      viewport: vi.fn(),
-      uniform1f: vi.fn(),
-      uniform2f: vi.fn(),
-      drawArrays: vi.fn(),
-      deleteBuffer: vi.fn(),
-      getExtension: vi.fn(() => ({ loseContext: vi.fn() })),
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as unknown as RenderingContext);
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const reducedRender = render(<HeroSkyCanvas />);
-    reducedRender.unmount();
-    expect(gl.deleteProgram).toHaveBeenCalled();
-
     const plan = makePlanWithRisk('HIGH');
     const [firstEv] = plan.evidenceRecords;
     const altRecords = firstEv ? [firstEv, { ...firstEv, claimId: 'c2', claimValue: 'Zeta' }] : plan.evidenceRecords;

@@ -9,7 +9,7 @@ import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario } from './demo-scenarios';
 export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScenario) => void }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-xs font-semibold tracking-wide text-slate-300 uppercase">
+      <legend className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
         Quick Examples (Click to Try)
       </legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -17,14 +17,13 @@ export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScen
           <button
             key={scenario.id}
             type="button"
-            data-cursor="Demo"
             onClick={() => {
               props.onSelect(scenario);
             }}
-            className="cb-cmd-subcard min-h-10 cursor-pointer px-3 py-2 text-left text-xs font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10"
+            className="cb-cmd-subcard min-h-10 cursor-pointer px-3 py-2 text-left text-xs font-semibold text-slate-900 hover:border-blue-700 hover:bg-blue-50"
           >
-            <span className="block text-[11px] font-semibold text-blue-300">{scenario.badge}</span>
-            <span className="mt-0.5 block leading-snug text-white">{scenario.label}</span>
+            <span className="block text-[11px] font-semibold text-blue-700">{scenario.badge}</span>
+            <span className="mt-0.5 block leading-snug text-slate-950">{scenario.label}</span>
           </button>
         ))}
       </div>
@@ -38,13 +37,13 @@ export function LocalEmergencyNotice(props: { readonly narrative: string }) {
     return null;
   }
   return (
-    <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-950/85 p-3.5 text-red-100">
+    <div role="alert" className="rounded-lg border-2 border-red-700 bg-red-50 p-3.5 text-red-950">
       <div className="flex items-start gap-2.5">
-        <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-red-300" aria-hidden="true" />
+        <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
         <div className="space-y-1 text-sm">
-          <p className="font-bold text-white">Immediate Emergency Warning Detected</p>
+          <p className="font-bold">Immediate Emergency Warning Detected</p>
           <p>{preScreen.reasons.join(' ')}</p>
-          <p className="font-semibold text-white">
+          <p className="font-semibold">
             Do not wait for AI analysis if someone is in danger:{' '}
             {preScreen.recommendedContacts.map((c) => `${c.label}: ${c.number}`).join(' | ')}
           </p>
@@ -58,10 +57,10 @@ export function NarrativeTextField(props: { readonly rawText: string; readonly o
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor="raw-narrative-input" className="text-sm font-semibold text-white">
+        <label htmlFor="raw-narrative-input" className="text-sm font-semibold text-slate-900">
           What happened? (Messy notes, symptoms, or notice text)
         </label>
-        <span className="tabular font-mono text-xs text-slate-300">
+        <span className="tabular font-mono text-xs text-slate-600">
           {props.rawText.length}/{MAX_INPUT_TEXT_LENGTH}
         </span>
       </div>
@@ -86,7 +85,7 @@ export function LocationHintField(props: {
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor="location-hint-input" className="text-sm font-semibold text-white">
+      <label htmlFor="location-hint-input" className="text-sm font-semibold text-slate-900">
         City / State or Area Context (Optional)
       </label>
       <input
@@ -110,8 +109,7 @@ function SubmitActionButton(props: { readonly isLoading: boolean; readonly disab
     <button
       type="submit"
       disabled={props.isLoading || props.disabled}
-      data-cursor="Run"
-      className="muse-cta-white cursor-pointer border-0 disabled:cursor-not-allowed disabled:opacity-55"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-600"
     >
       {props.isLoading ? (
         <>

@@ -36,11 +36,11 @@ export interface TriageInputFormProps {
 
 function IntakeHeader() {
   return (
-    <div className="space-y-1 border-b border-white/15 pb-3.5">
-      <h2 id="intake-heading" className="font-editorial text-xl text-white">
+    <div className="space-y-1 border-b border-slate-200 pb-3.5">
+      <h2 id="intake-heading" className="font-editorial text-xl text-slate-950">
         1. Describe What Happened
       </h2>
-      <p className="text-sm text-slate-300">
+      <p className="text-sm text-slate-600">
         Paste urgent notes, dictate by voice, or attach photos, PDFs, or audio clips.
       </p>
     </div>
@@ -108,7 +108,7 @@ function TriageFormBody(props: TriageInputFormProps) {
         onClientError={props.onClientError}
       />
       {props.clientError && (
-        <p role="alert" className="rounded-lg border border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-100">
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
           {props.clientError}
         </p>
       )}

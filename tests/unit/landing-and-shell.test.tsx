@@ -7,48 +7,10 @@ import NotFoundPage from '@/app/not-found';
 import { EvidenceDataTable } from '@/features/action-plan/EvidenceDataTable';
 import { PlanAnalyticsChart } from '@/features/action-plan/PlanAnalyticsChart';
 import { FeatureSwitcher } from '@/features/landing/FeatureSwitcher';
-import { HeroSkyCanvas } from '@/features/landing/HeroSkyCanvas';
 import { parseWorkspaceView } from '@/features/workspace-shell/workspace-types';
 import { useSharedWorkspace, WorkspaceProvider } from '@/features/workspace-shell/WorkspaceProvider';
 import { WorkspaceShell } from '@/features/workspace-shell/WorkspaceShell';
 import type { EvidenceRecord } from '@/shared/validation/triage-plan-schema';
-
-function createMockWebGlContext(shouldFailCompile = false) {
-  return {
-    VERTEX_SHADER: 35633,
-    FRAGMENT_SHADER: 35632,
-    COMPILE_STATUS: 35713,
-    LINK_STATUS: 35714,
-    ARRAY_BUFFER: 34962,
-    STATIC_DRAW: 35044,
-    FLOAT: 5126,
-    TRIANGLE_STRIP: 5,
-    createShader: vi.fn(() => ({})),
-    shaderSource: vi.fn(),
-    compileShader: vi.fn(),
-    getShaderParameter: vi.fn(() => !shouldFailCompile),
-    deleteShader: vi.fn(),
-    createProgram: vi.fn(() => ({})),
-    attachShader: vi.fn(),
-    linkProgram: vi.fn(),
-    getProgramParameter: vi.fn(() => !shouldFailCompile),
-    deleteProgram: vi.fn(),
-    createBuffer: vi.fn(() => ({})),
-    bindBuffer: vi.fn(),
-    bufferData: vi.fn(),
-    useProgram: vi.fn(),
-    getAttribLocation: vi.fn(() => 0),
-    enableVertexAttribArray: vi.fn(),
-    vertexAttribPointer: vi.fn(),
-    getUniformLocation: vi.fn(() => ({})),
-    viewport: vi.fn(),
-    uniform1f: vi.fn(),
-    uniform2f: vi.fn(),
-    drawArrays: vi.fn(),
-    deleteBuffer: vi.fn(),
-    getExtension: vi.fn(() => ({ loseContext: vi.fn() })),
-  };
-}
 
 const SAMPLE_EVIDENCE: readonly EvidenceRecord[] = [
   {
@@ -114,24 +76,6 @@ describe('Editorial Landing, Charts, Evidence Table, Workspace Shell, and 404 UI
       vi.advanceTimersByTime(7000);
     });
     expect(tabs[3]).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('renders and disposes HeroSkyCanvas WebGL scene cleanly under reduced and active motion', () => {
-    const glMock = createMockWebGlContext(false);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(glMock as unknown as RenderingContext);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-
-    const { unmount } = render(<HeroSkyCanvas />);
-    expect(glMock.drawArrays).toHaveBeenCalled();
-    unmount();
-    expect(glMock.deleteProgram).toHaveBeenCalled();
-
-    const failGl = createMockWebGlContext(true);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(failGl as unknown as RenderingContext);
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const failRender = render(<HeroSkyCanvas />);
-    expect(failGl.deleteShader).toHaveBeenCalled();
-    failRender.unmount();
   });
 
   it('toggles SVG analytics chart to accessible data table and sorts EvidenceDataTable', async () => {

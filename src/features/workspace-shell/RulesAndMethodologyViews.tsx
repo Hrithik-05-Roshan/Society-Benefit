@@ -49,10 +49,10 @@ function SectionHeader(props: { readonly id: string; readonly title: string; rea
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 id={props.id} className="font-editorial text-3xl text-white">
+        <h2 id={props.id} className="font-editorial text-2xl text-slate-950">
           {props.title}
         </h2>
-        <p className="text-sm text-slate-300">{props.subtitle}</p>
+        <p className="text-sm text-slate-700">{props.subtitle}</p>
       </div>
       <Link href="/app" className="btn-ghost">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -77,13 +77,13 @@ export function RulesView(props: { readonly searchQuery: string }) {
       />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {visibleRules.map((rule) => (
-          <article key={rule.id} className="cb-cmd-subcard p-4" data-cursor="Inspect">
+          <article key={rule.id} className="cb-cmd-subcard p-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-white">{rule.title}</h3>
+              <h3 className="text-sm font-bold text-slate-950">{rule.title}</h3>
               <span className="status-badge status-badge--danger">{rule.severity}</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">{rule.summary}</p>
-            <code className="mt-2 block text-xs text-slate-400">{rule.module}</code>
+            <p className="mt-2 text-xs leading-relaxed text-slate-700">{rule.summary}</p>
+            <code className="mt-2 block text-xs text-slate-600">{rule.module}</code>
           </article>
         ))}
       </div>
@@ -103,23 +103,24 @@ export function MethodologyView(props: { readonly config: PublicConfigSnapshot |
       />
       <ol className="grid grid-cols-1 gap-2.5 text-sm md:grid-cols-2">
         {PIPELINE_STAGES.map((stage) => (
-          <li key={stage} className="cb-cmd-subcard px-3.5 py-2.5 font-medium text-slate-100">
+          <li key={stage} className="cb-cmd-subcard px-3.5 py-2.5 font-medium text-slate-900">
             {stage}
           </li>
         ))}
       </ol>
-      <div className="cb-cmd-subcard p-4 text-xs text-slate-200">
-        <p className="font-bold text-white">Published REST Endpoints</p>
-        <ul className="mt-2 space-y-1 text-slate-300">
+      <div className="cb-cmd-subcard p-4 text-xs text-slate-800">
+        <p className="font-bold text-slate-950">Published REST Endpoints</p>
+        <ul className="mt-2 space-y-1 text-slate-700">
           <li>
-            <code className="text-blue-300">GET /healthz</code> — Process health and live verification status
+            <code className="font-semibold text-blue-700">GET /healthz</code> — Process health and live verification
+            status
           </li>
           <li>
-            <code className="text-blue-300">GET /api/config</code> — Active limits ({limitText})
+            <code className="font-semibold text-blue-700">GET /api/config</code> — Active limits ({limitText})
           </li>
           <li>
-            <code className="text-blue-300">POST /api/triage</code> — Validated strict JSON pipeline execution with{' '}
-            <code>X-Request-Id</code>
+            <code className="font-semibold text-blue-700">POST /api/triage</code> — Validated strict JSON pipeline
+            execution with <code>X-Request-Id</code>
           </li>
         </ul>
       </div>

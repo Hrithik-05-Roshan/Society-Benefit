@@ -22,24 +22,21 @@ function ActionsSectionCard(props: {
   return (
     <section aria-labelledby="actions-heading" className="cb-cmd-card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="actions-heading" className="font-editorial text-2xl text-white">
+        <h3 id="actions-heading" className="text-base font-bold text-slate-950">
           3. Policy-Filtered Action Plan
         </h3>
-        <div className="muse-aurora-frame">
-          <button
-            id="export-brief-trigger"
-            type="button"
-            onClick={props.onOpenDialog}
-            data-cursor="Export"
-            className="muse-aurora-inner cursor-pointer border-0 text-xs"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Confirm &amp; Export Brief
-          </button>
-        </div>
+        <button
+          id="export-brief-trigger"
+          type="button"
+          onClick={props.onOpenDialog}
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-blue-700 bg-blue-50 px-3.5 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Confirm &amp; Export Brief
+        </button>
       </div>
       {props.exportNotice && (
-        <p role="status" className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+        <p role="status" className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           {props.exportNotice}
         </p>
@@ -57,13 +54,13 @@ function VerificationAndEpistemicCards(props: { readonly plan: VerifiedActionPla
   return (
     <>
       <section aria-labelledby="evidence-heading" className="cb-cmd-card space-y-3">
-        <h3 id="evidence-heading" className="font-editorial text-2xl text-white">
+        <h3 id="evidence-heading" className="text-base font-bold text-slate-950">
           4. Independent Verification Evidence
         </h3>
         <EvidenceLedger records={props.plan.evidenceRecords} />
       </section>
       <section aria-labelledby="epistemic-heading" className="cb-cmd-card space-y-3">
-        <h3 id="epistemic-heading" className="font-editorial text-2xl text-white">
+        <h3 id="epistemic-heading" className="text-base font-bold text-slate-950">
           5. Certainty &amp; Provenance Breakdown
         </h3>
         <EpistemicSection items={props.plan.epistemicLedger} />

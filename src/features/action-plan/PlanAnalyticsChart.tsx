@@ -6,18 +6,18 @@ import type { DistributionCount } from '@/domain/policies/plan-metrics';
 import { safeLookup } from '@/shared/utilities/safe';
 
 const SERIES_COLORS: Record<string, string> = {
-  BLOCKED_UNSAFE: '#f87171',
-  CONFLICTING: '#f87171',
-  IMMEDIATE_ESCALATION: '#fbbf24',
-  REQUIRES_CONFIRMATION: '#fbbf24',
-  PARTIALLY_VERIFIED: '#fbbf24',
-  VERIFIED: '#34d399',
-  SAFE_INFORMATIONAL: '#34d399',
-  VERIFIED_FACT: '#34d399',
+  BLOCKED_UNSAFE: 'var(--status-danger)',
+  CONFLICTING: 'var(--status-danger)',
+  IMMEDIATE_ESCALATION: 'var(--status-warn)',
+  REQUIRES_CONFIRMATION: 'var(--status-warn)',
+  PARTIALLY_VERIFIED: 'var(--status-warn)',
+  VERIFIED: 'var(--status-safe)',
+  SAFE_INFORMATIONAL: 'var(--status-safe)',
+  VERIFIED_FACT: 'var(--status-safe)',
 };
 
 function resolveSeriesColor(key: string): string {
-  return safeLookup(SERIES_COLORS, key) ?? '#60a5fa';
+  return safeLookup(SERIES_COLORS, key) ?? 'var(--chart-primary)';
 }
 
 function SeriesSvgView(props: { readonly series: readonly DistributionCount[]; readonly maxValue: number }) {
@@ -36,17 +36,17 @@ function SeriesSvgView(props: { readonly series: readonly DistributionCount[]; r
       <desc id="plan-chart-desc">
         Horizontal bar summary displaying verified actions, safety blocks, evidence counts, and open epistemic gaps.
       </desc>
-      <line x1="255" y1="8" x2="255" y2={svgHeight - 10} stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+      <line x1="255" y1="8" x2="255" y2={svgHeight - 10} stroke="var(--chart-grid)" strokeWidth="1" />
       {props.series.map((item, idx) => {
         const y = 14 + idx * rowStep;
         const scaledWidth = item.count > 0 ? Math.max(8, Math.round((item.count / props.maxValue) * barAreaWidth)) : 2;
         return (
           <g key={item.key}>
-            <text x="8" y={y + 13} fill="#ffffff" fontSize="12" fontWeight="600">
+            <text x="8" y={y + 13} fill="var(--ink-primary)" fontSize="12" fontWeight="600">
               {item.label}
             </text>
             <rect x="262" y={y} width={scaledWidth} height="18" rx="4" fill={resolveSeriesColor(item.key)} />
-            <text x={270 + scaledWidth} y={y + 13} fill="#cbd5e1" fontSize="12" fontWeight="700">
+            <text x={270 + scaledWidth} y={y + 13} fill="var(--ink-secondary)" fontSize="12" fontWeight="700">
               {item.count}
             </text>
           </g>
@@ -71,11 +71,11 @@ function SeriesTableView(props: { readonly series: readonly DistributionCount[] 
         <tbody>
           {props.series.map((item) => (
             <tr key={item.key}>
-              <th scope="row" className="font-semibold text-white">
+              <th scope="row" className="font-semibold text-slate-950">
                 {item.label}
               </th>
               <td className="tabular text-xs">{item.key}</td>
-              <td className="tabular font-bold text-white">{item.count}</td>
+              <td className="tabular font-bold text-slate-950">{item.count}</td>
             </tr>
           ))}
         </tbody>
@@ -92,10 +92,10 @@ export function PlanAnalyticsChart(props: { readonly series: readonly Distributi
     <section aria-labelledby="plan-analytics-heading" className="analytics-chart-card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 id="plan-analytics-heading" className="font-editorial text-2xl text-white">
+          <h3 id="plan-analytics-heading" className="text-base font-bold text-slate-950">
             Policy &amp; Evidence Breakdown
           </h3>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-slate-600">
             Visual comparison of action authorization states and independent verification outcomes.
           </p>
         </div>

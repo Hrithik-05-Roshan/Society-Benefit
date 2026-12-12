@@ -56,7 +56,7 @@ function VoiceHeaderBar(props: {
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <label htmlFor="voice-transcript-input" className="text-sm font-semibold text-white">
+      <label htmlFor="voice-transcript-input" className="text-sm font-semibold text-slate-900">
         Voice Dictation / Spoken Transcript (Optional)
       </label>
       <button
@@ -67,9 +67,9 @@ function VoiceHeaderBar(props: {
         className="cb-cmd-btn"
       >
         {props.isListening ? (
-          <MicOff className="h-4 w-4 text-red-300" aria-hidden="true" />
+          <MicOff className="h-4 w-4 text-red-700" aria-hidden="true" />
         ) : (
-          <Mic className="h-4 w-4 text-blue-300" aria-hidden="true" />
+          <Mic className="h-4 w-4 text-blue-700" aria-hidden="true" />
         )}
         {getDictationButtonLabel(props.isListening, props.speechSupported)}
       </button>
@@ -179,7 +179,7 @@ export function VoiceInputControl(props: {
         className="cb-cmd-input"
       />
       {voice.statusMessage && (
-        <p className="text-xs text-slate-300" aria-live="polite">
+        <p className="text-xs text-slate-700" aria-live="polite">
           {voice.statusMessage}
         </p>
       )}

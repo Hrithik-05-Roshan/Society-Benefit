@@ -11,27 +11,27 @@ function QuickSettingsPopover(props: {
   return (
     <div id="workspace-quick-settings" role="region" aria-label="Workspace quick settings" className="brand-popover">
       <div className="flex items-center justify-between gap-2 pb-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-blue-300" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
           Workspace Settings
         </span>
         <button
           type="button"
           onClick={props.onClose}
           aria-label="Close workspace settings"
-          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded text-slate-200 hover:bg-white/15"
+          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-      <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-200">
+      <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-800">
         <input
           type="checkbox"
           checked={props.compactView}
           onChange={(e) => {
             props.onToggleCompact(e.target.checked);
           }}
-          className="h-4 w-4 rounded border-white/40 bg-slate-900 text-blue-400"
+          className="h-4 w-4 rounded border-slate-400 text-blue-700"
         />
         <span>Compact Inspector Summary</span>
       </label>
@@ -64,8 +64,8 @@ function BrandTriggerLabel() {
         <ShieldCheck className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className="text-left">
-        <span className="block text-sm font-bold text-white">CivicBridge </span>
-        <span className="block text-xs text-slate-300">Triage Command</span>
+        <span className="block text-sm font-bold text-slate-950">CivicBridge </span>
+        <span className="block text-xs text-slate-600">Triage Command</span>
       </span>
     </span>
   );
@@ -98,7 +98,7 @@ export function BrandQuickSettings(props: {
         className="brand-trigger"
       >
         <BrandTriggerLabel />
-        <ChevronDown className="h-4 w-4 text-slate-300" aria-hidden="true" />
+        <ChevronDown className="h-4 w-4 text-slate-600" aria-hidden="true" />
       </button>
 
       {popoverOpen && (

@@ -24,11 +24,11 @@ function AttachmentListItem(props: {
             className="h-10 w-10 shrink-0 rounded object-cover"
           />
         ) : (
-          <FileText className="h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
+          <FileText className="h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" />
         )}
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-white">{attachment.fileName}</p>
-          <p className="text-xs text-slate-300">
+          <p className="truncate text-sm font-medium text-slate-900">{attachment.fileName}</p>
+          <p className="text-xs text-slate-600">
             {attachment.mimeType} · {Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB
           </p>
         </div>
@@ -39,7 +39,7 @@ function AttachmentListItem(props: {
           props.onRemove(attachment.id);
         }}
         aria-label={`Remove attachment ${attachment.fileName}`}
-        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-300 hover:bg-white/15 hover:text-red-300"
+        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-200 hover:text-red-700"
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -96,11 +96,11 @@ async function processSelectedFiles(params: {
 function AttachmentPickerHeader(props: { readonly disabled: boolean; readonly onTrigger: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-sm font-semibold text-white">
+      <span className="text-sm font-semibold text-slate-900">
         Photos, Documents, or Audio Clips (Optional, max {MAX_ATTACHMENT_COUNT})
       </span>
       <button type="button" onClick={props.onTrigger} disabled={props.disabled} className="cb-cmd-btn">
-        <Paperclip className="h-4 w-4 text-blue-300" aria-hidden="true" />
+        <Paperclip className="h-4 w-4 text-blue-700" aria-hidden="true" />
         Attach Evidence File
       </button>
     </div>
@@ -156,7 +156,7 @@ export function AttachmentDropzone(props: {
         }}
         className="sr-only"
       />
-      <p className="text-xs text-slate-300">
+      <p className="text-xs text-slate-600">
         Supported: PNG, JPEG, WEBP, PDF, WAV, MP3, OGG, WEBM (up to {MAX_ATTACHMENT_MB} MB each). Files are checked by
         byte signature and are not persisted by default.
       </p>

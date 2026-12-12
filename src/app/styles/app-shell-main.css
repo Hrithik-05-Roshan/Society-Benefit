@@ -1,10 +1,8 @@
 .main-panel {
   min-width: 0;
-  padding: 1.75rem;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-dark-subtle);
-  background: var(--gradient-midnight-hero);
-  color: var(--ink-on-dark);
+  padding: 1.5rem 1.75rem;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 .workspace-content-grid {
@@ -15,12 +13,11 @@
 }
 
 .profile-card {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-dark-subtle);
-  background-color: rgba(10, 14, 34, 0.72);
-  backdrop-filter: blur(12px);
-  color: var(--ink-on-dark);
-  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  padding: 0.85rem 1.15rem;
 }
 
 .kpi-grid {
@@ -30,44 +27,22 @@
 }
 
 .kpi-card {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-dark-subtle);
-  background-color: rgba(10, 14, 34, 0.78);
-  padding: 1rem 1.1rem;
-  transition:
-    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease;
-}
-
-.kpi-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-dark-strong);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  padding: 0.9rem 1rem;
 }
 
 .kpi-value {
   margin-top: 0.25rem;
-  font-family: var(--font-sans);
+  font-size: 1.55rem;
   font-weight: 700;
-  font-size: 1.75rem;
-  line-height: 1.1;
-  color: var(--ink-on-dark);
+  color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 1220px) {
-  .workspace-content-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .profile-card {
-    position: static;
-  }
 }
 
 @media (max-width: 768px) {
   .main-panel {
-    border-radius: 0;
-    border: 0;
     padding: 1rem;
   }
 

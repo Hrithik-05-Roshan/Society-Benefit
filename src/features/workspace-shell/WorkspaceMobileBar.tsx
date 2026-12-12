@@ -87,7 +87,7 @@ export function WorkspaceMobileBar(props: {
           <span className="landing-brand-badge">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="text-sm font-bold text-white">CivicBridge Workspace</span>
+          <span className="text-sm font-bold text-slate-950">CivicBridge Workspace</span>
         </div>
         <button
           ref={menuBtnRef}
@@ -96,7 +96,7 @@ export function WorkspaceMobileBar(props: {
           aria-expanded={props.drawerOpen}
           aria-controls="workspace-sidebar"
           onClick={props.onOpenDrawer}
-          className="muse-menu-trigger"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900"
         >
           <Menu className="h-4 w-4" aria-hidden="true" />
           Menu

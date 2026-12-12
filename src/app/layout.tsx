@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
-import { AdaptiveCursor, SmoothScrollProvider } from '@/features/motion';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'CivicBridge — Unstructured-to-Verified Action Triage',
+  title: 'CivicBridge — Clear, Evidence-Verified Safety Next Steps',
   description:
-    'Gemini-powered societal triage bridge converting messy medical, weather, hazard, and civic inputs into evidence-verified, safe actions.',
+    'Convert messy medical notes, voice memos, medication photos, and weather warnings into clear, verified safety next steps.',
   icons: {
     icon: '/favicon.svg',
   },
@@ -22,10 +21,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <SmoothScrollProvider>
-          <AdaptiveCursor />
-          {children}
-        </SmoothScrollProvider>
+        {children}
       </body>
     </html>
   );
