@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="CivicBridge">
+  <defs>
+    <linearGradient id="cb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#4338ca"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#cb-grad)"/>
+  <path d="M96 36l46 18v38c0 31.4-19.6 58.6-46 68-26.4-9.4-46-36.6-46-68V54l46-18z" fill="#ffffff" fill-opacity="0.18" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M74 97l15 15 31-33" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

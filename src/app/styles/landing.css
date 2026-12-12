@@ -37,11 +37,12 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-md);
-  background-color: var(--accent-primary);
+  background: var(--gradient-brand);
   color: var(--bg-surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 4px 12px -2px rgba(29, 78, 216, 0.35);
 }
 
 .landing-brand-title {
@@ -60,7 +61,7 @@
 
 .landing-cta {
   border-radius: var(--radius-pill);
-  background-color: var(--cta-bg);
+  background: var(--gradient-brand);
   color: var(--bg-surface);
   padding: 0.6rem 1.25rem;
   font-size: 0.875rem;
@@ -70,15 +71,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  transition: background-color 0.15s ease;
+  box-shadow: 0 6px 16px -4px rgba(29, 78, 216, 0.35);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .landing-cta:hover {
-  background-color: var(--cta-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -4px rgba(29, 78, 216, 0.42);
 }
 
 .hero-section {
-  background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+  background: var(--gradient-hero);
   border-bottom: 1px solid var(--border-subtle);
   padding: 3rem 0;
 }

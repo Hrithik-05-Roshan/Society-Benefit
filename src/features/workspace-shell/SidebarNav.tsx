@@ -4,6 +4,7 @@ import { BookOpen, Database, Home, ShieldAlert, ShieldCheck, X } from 'lucide-re
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { BrandQuickSettings } from './BrandQuickSettings';
+import { InstallAppButton } from './InstallAppButton';
 import { WORKSPACE_NAV_ITEMS, type WorkspaceView } from './workspace-types';
 
 function NavIcon(props: { readonly view: WorkspaceView }) {
@@ -123,6 +124,8 @@ export function SidebarNav(props: {
       <BrandQuickSettings compactView={props.compactView} onToggleCompact={props.onToggleCompact} />
       <SidebarSearchField searchInput={props.searchInput} onSearchChange={props.onSearchChange} />
       <SidebarNavLinks activeView={props.activeView} onCloseDrawer={props.onCloseDrawer} />
+
+      <InstallAppButton />
 
       <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-950">
         <p className="font-bold">Immediate Escalation</p>

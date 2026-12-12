@@ -3,17 +3,54 @@
 .analytics-chart-card {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-card);
-  background-color: var(--bg-surface);
+  background: var(--gradient-surface);
   color: var(--ink-primary);
   padding: 1.35rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .cb-cmd-subcard {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-surface);
   color: var(--ink-primary);
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cb-cmd-subcard:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.12);
+}
+
+.scenario-card--medical {
+  border-top: 3px solid var(--accent-rose);
+  background-color: var(--accent-rose-soft);
+}
+
+.scenario-card--weather {
+  border-top: 3px solid var(--accent-sky);
+  background-color: var(--accent-sky-soft);
+}
+
+.scenario-card--civic {
+  border-top: 3px solid var(--accent-amber);
+  background-color: var(--accent-amber-soft);
+}
+
+.scenario-card--home {
+  border-top: 3px solid var(--accent-indigo);
+  background-color: var(--accent-indigo-soft);
+}
+
+.scenario-card--heat {
+  border-top: 3px solid var(--accent-teal);
+  background-color: var(--accent-teal-soft);
 }
 
 .cb-cmd-input {

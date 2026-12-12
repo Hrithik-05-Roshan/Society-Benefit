@@ -4,7 +4,23 @@ import { AlertOctagon, Ban, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide
 import { useMemo } from 'react';
 import { detectImmediateRedFlags } from '@/domain/policies/emergency-prescreen';
 import { MAX_INPUT_TEXT_LENGTH, MAX_LOCATION_LENGTH } from '@/shared/validation/constants';
-import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario } from './demo-scenarios';
+import { SYNTHETIC_DEMO_SCENARIOS, type DemoScenario, type DemoScenarioTone } from './demo-scenarios';
+
+const SCENARIO_TONE_CLASSES: Record<DemoScenarioTone, string> = {
+  medical: 'scenario-card--medical',
+  weather: 'scenario-card--weather',
+  civic: 'scenario-card--civic',
+  home: 'scenario-card--home',
+  heat: 'scenario-card--heat',
+};
+
+const SCENARIO_BADGE_CLASSES: Record<DemoScenarioTone, string> = {
+  medical: 'text-rose-800',
+  weather: 'text-sky-800',
+  civic: 'text-amber-900',
+  home: 'text-indigo-800',
+  heat: 'text-teal-800',
+};
 
 export function InputEntryGuideBox() {
   return (
@@ -37,7 +53,7 @@ export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScen
       <legend className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
         Sample Scenarios (Quick Test)
       </legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {SYNTHETIC_DEMO_SCENARIOS.map((scenario) => (
           <button
             key={scenario.id}
@@ -45,9 +61,11 @@ export function ScenarioSelector(props: { readonly onSelect: (scenario: DemoScen
             onClick={() => {
               props.onSelect(scenario);
             }}
-            className="cb-cmd-subcard min-h-10 cursor-pointer px-3 py-2 text-left text-xs font-semibold text-slate-900 hover:border-blue-700 hover:bg-blue-50"
+            className={`cb-cmd-subcard ${SCENARIO_TONE_CLASSES[scenario.tone]} min-h-11 cursor-pointer px-3.5 py-2.5 text-left text-xs font-semibold text-slate-900 hover:border-blue-700`}
           >
-            <span className="block text-[11px] font-semibold text-blue-700">{scenario.badge}</span>
+            <span className={`block text-[11px] font-bold ${SCENARIO_BADGE_CLASSES[scenario.tone]}`}>
+              {scenario.badge}
+            </span>
             <span className="mt-0.5 block leading-snug text-slate-950">{scenario.label}</span>
           </button>
         ))}
