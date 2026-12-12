@@ -7,6 +7,7 @@ import NotFoundPage from '@/app/not-found';
 import { EvidenceDataTable } from '@/features/action-plan/EvidenceDataTable';
 import { PlanAnalyticsChart } from '@/features/action-plan/PlanAnalyticsChart';
 import { FeatureSwitcher } from '@/features/landing/FeatureSwitcher';
+import { LandingHeader } from '@/features/landing/LandingHeader';
 import { parseWorkspaceView } from '@/features/workspace-shell/workspace-types';
 import { useSharedWorkspace, WorkspaceProvider } from '@/features/workspace-shell/WorkspaceProvider';
 import { WorkspaceShell } from '@/features/workspace-shell/WorkspaceShell';
@@ -217,5 +218,29 @@ describe('Editorial Landing, Charts, Evidence Table, Workspace Shell, and 404 UI
     expect(() => render(<BrokenConsumer />)).toThrow(/WorkspaceProvider/);
 
     await expect(WorkspaceViewPage({ params: Promise.resolve({ view: ['bad-route'] }) })).rejects.toThrow();
+  });
+
+  it('renders LandingHeader desktop navigation menu and toggles mobile drawer cleanly', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<LandingHeader />);
+
+    expect(screen.getByRole('navigation', { name: /Primary navigation/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How It Works' })).toHaveAttribute('href', '#how-it-works');
+    expect(screen.getByRole('link', { name: 'Scenarios' })).toHaveAttribute('href', '#scenarios');
+    expect(screen.getByRole('link', { name: 'Safeguards' })).toHaveAttribute('href', '#safeguards');
+    expect(screen.getByRole('link', { name: 'Safety Rules' })).toHaveAttribute('href', '/app/rules');
+
+    const toggleBtn = screen.getByRole('button', { name: /Open navigation menu/i });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggleBtn);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile navigation/i });
+    expect(mobileNav).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Close navigation menu/i })).toHaveAttribute('aria-expanded', 'true');
+
+    const mobileLinks = mobileNav.querySelectorAll('a');
+    expect(mobileLinks.length).toBeGreaterThanOrEqual(4);
+    await user.click(mobileLinks[0] as HTMLAnchorElement);
+    expect(screen.queryByRole('navigation', { name: /Mobile navigation/i })).not.toBeInTheDocument();
   });
 });

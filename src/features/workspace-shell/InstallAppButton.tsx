@@ -90,7 +90,13 @@ function InstallGuidePanel(props: { readonly onClose: () => void }) {
   );
 }
 
-export function InstallAppButton() {
+function getInstallButtonClass(isInline: boolean): string {
+  return isInline
+    ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-indigo-300 bg-white px-5 py-2.5 text-sm font-semibold text-indigo-800 shadow-xs transition hover:border-indigo-500 hover:bg-indigo-50'
+    : 'flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-900 hover:bg-indigo-100';
+}
+
+export function InstallAppButton(props?: { readonly variant?: 'sidebar' | 'inline' }) {
   const { canNativeInstall, isInstalled, promptInstall } = useInstallPrompt();
   const [showGuide, setShowGuide] = useState(false);
 
@@ -98,8 +104,10 @@ export function InstallAppButton() {
     return null;
   }
 
+  const isInline = props?.variant === 'inline';
+
   return (
-    <div className="space-y-1">
+    <div className={isInline ? 'relative' : 'space-y-1'}>
       <button
         type="button"
         onClick={() => {
@@ -109,7 +117,7 @@ export function InstallAppButton() {
             }
           });
         }}
-        className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-900 hover:bg-indigo-100"
+        className={getInstallButtonClass(isInline)}
       >
         {canNativeInstall ? (
           <Download className="h-4 w-4 text-indigo-700" aria-hidden="true" />
@@ -119,11 +127,13 @@ export function InstallAppButton() {
         {canNativeInstall ? 'Install Mobile App' : 'Get Mobile App / APK'}
       </button>
       {showGuide && (
-        <InstallGuidePanel
-          onClose={() => {
-            setShowGuide(false);
-          }}
-        />
+        <div className={isInline ? 'mt-2 w-72 sm:absolute sm:left-0 sm:top-full sm:z-30' : ''}>
+          <InstallGuidePanel
+            onClose={() => {
+              setShowGuide(false);
+            }}
+          />
+        </div>
       )}
     </div>
   );
