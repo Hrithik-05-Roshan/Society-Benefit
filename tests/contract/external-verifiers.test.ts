@@ -494,7 +494,7 @@ describe('external data source verifiers', () => {
       fetchFn: directCoordFetch,
     });
     expect(gpsResult.verificationStatus).toBe('VERIFIED');
-    expect(gpsResult.finding).toContain('Verified coordinates for GPS (30.2672, -97.7431).');
+    expect(gpsResult.finding).toContain('Current conditions near GPS (30.2672, -97.7431): 22.1°C');
     expect(directCoordUrls.some((url) => url.includes('geocoding-api.open-meteo.com'))).toBe(false);
     expect(directCoordUrls.some((url) => url.includes('point=30.2672,-97.7431'))).toBe(true);
 

@@ -463,7 +463,7 @@ describe('HomePage and TriageWorkspace component behavior', () => {
 
     // 1. Load synthetic demo then edit locationHint -> resets isSyntheticDemo to false
     await user.click(screen.getByRole('button', { name: /Caregiver Medication & Symptom Note/i }));
-    const locationInput = screen.getByLabelText(/City \/ State or Area Context/i);
+    const locationInput = screen.getByLabelText(/City \/ State or Live Coordinates/i);
     await user.clear(locationInput);
     await user.type(locationInput, 'Dallas, TX');
 

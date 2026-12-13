@@ -26,21 +26,27 @@ function MobileNavMenu(props: { readonly isOpen: boolean; readonly onClose: () =
   );
 }
 
+function BrandLogoLink() {
+  return (
+    <Link href="/" className="landing-brand">
+      <span className="landing-brand-badge">
+        <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="landing-brand-title">CivicBridge</span>
+        <span className="landing-brand-sub">Safety &amp; Action Assistant</span>
+      </span>
+    </Link>
+  );
+}
+
 export function LandingHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="landing-header">
       <div className="landing-header-inner">
-        <Link href="/" className="landing-brand">
-          <span className="landing-brand-badge">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span>
-            <span className="landing-brand-title">CivicBridge</span>
-            <span className="landing-brand-sub">Safety &amp; Action Assistant</span>
-          </span>
-        </Link>
+        <BrandLogoLink />
 
         <nav aria-label="Primary navigation" className="landing-nav">
           {LANDING_NAV_LINKS.map((item) => (
